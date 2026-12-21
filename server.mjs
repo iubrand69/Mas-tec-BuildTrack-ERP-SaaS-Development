@@ -1,4 +1,5 @@
 import http from 'node:http';
+import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -6,9 +7,20 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_PORT = Number(process.env.PORT || 3000);
-const API_PORT = Number(process.env.INTERNAL_API_PORT || 4000);
+let apiPort = Number(process.env.INTERNAL_API_PORT || 4000);
 
-process.env.API_INTERNAL_URL = `http://127.0.0.1:${API_PORT}`;
+function getFreePort() {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', () => resolve(4000 + Math.floor(Math.random() * 1000)));
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 4000;
+      srv.close(() => resolve(port));
+    });
+  });
+}
 
 const webDir = path.join(__dirname, 'apps', 'web');
 const webRequire = createRequire(path.join(webDir, 'package.json'));
@@ -31,7 +43,12 @@ function sanitizeLog(text) {
   return String(text || '').replace(/(postgres(?:ql)?:\/\/[^:\s]+:)([^@\s]+)(@)/gi, '$1***$3');
 }
 
-function runMigrationsAndStartApi() {
+async function runMigrationsAndStartApi() {
+  apiPort = process.env.INTERNAL_API_PORT
+    ? Number(process.env.INTERNAL_API_PORT)
+    : await getFreePort();
+  process.env.API_INTERNAL_URL = `http://127.0.0.1:${apiPort}`;
+
   const dbUrl = process.env.DATABASE_URL?.trim();
   if (dbUrl && !dbUrl.includes('db-host.example.com')) {
     console.log('[BuildTrack] Running Prisma production migrations...');
@@ -53,14 +70,14 @@ function runMigrationsAndStartApi() {
     console.warn('[BuildTrack] Skipping prisma migrate deploy: DATABASE_URL is not configured.');
   }
 
-  console.log(`[BuildTrack] Starting NestJS API on 127.0.0.1:${API_PORT}...`);
+  console.log(`[BuildTrack] Starting NestJS API on 127.0.0.1:${apiPort}...`);
   apiChild = spawn(process.execPath, ['apps/api/dist/src/main.js'], {
     cwd: __dirname,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
       HOST: '127.0.0.1',
-      PORT: String(API_PORT),
+      PORT: String(apiPort),
     },
   });
 
@@ -81,11 +98,11 @@ function runMigrationsAndStartApi() {
 }
 
 function proxyToApi(req, res) {
-  const headers = { ...req.headers, host: `127.0.0.1:${API_PORT}` };
+  const headers = { ...req.headers, host: `127.0.0.1:${apiPort}` };
   const proxyReq = http.request(
     {
       hostname: '127.0.0.1',
-      port: API_PORT,
+      port: apiPort,
       path: req.url,
       method: req.method,
       headers,
