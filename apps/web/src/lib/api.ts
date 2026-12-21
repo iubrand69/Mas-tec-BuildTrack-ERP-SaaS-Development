@@ -1,5 +1,20 @@
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:4000/api/v1';
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (typeof window !== 'undefined') {
+    const isLocalHost =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    if (
+      !configured ||
+      configured.includes('yourdomain.com') ||
+      (!isLocalHost && (configured.includes('127.0.0.1') || configured.includes('localhost')))
+    ) {
+      return isLocalHost ? 'http://127.0.0.1:4000/api/v1' : '/api/v1';
+    }
+  }
+  return configured || 'http://127.0.0.1:4000/api/v1';
+}
+
+export const API_BASE = resolveApiBase();
 
 const TOKEN_KEY = 'buildtrack_token';
 
