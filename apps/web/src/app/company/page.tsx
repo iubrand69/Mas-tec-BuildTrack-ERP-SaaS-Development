@@ -1,9 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Building2, Palette, Shield, UserPlus } from 'lucide-react';
+import { Building2, Copy, KeyRound, Palette, Shield, UserPlus, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/components/AuthContext';
 import { ThemeSelector } from '@/components/ThemeContext';
+import {
+  evaluatePasswordStrength,
+  PasswordInput,
+  PasswordStrengthMeter,
+} from '@/components/PasswordInput';
 
 interface CompanySettings {
   id: string;
@@ -47,11 +53,21 @@ interface UserItem {
 }
 
 export default function CompanyPage() {
+  const { user: currentUser, hasPermission } = useAuth();
   const [settings, setSettings] = useState<CompanySettings | null>(null);
   const [roles, setRoles] = useState<RoleItem[]>([]);
   const [users, setUsers] = useState<UserItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // Admin Reset Password modal state
+  const [resetTarget, setResetTarget] = useState<UserItem | null>(null);
+  const [resetMode, setResetMode] = useState<'generate' | 'manual'>('generate');
+  const [resetManualPw, setResetManualPw] = useState('');
+  const [requireChangeOnLogin, setRequireChangeOnLogin] = useState(true);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [generatedTempPw, setGeneratedTempPw] = useState<string | null>(null);
 
   // User create form
   const [uName, setUName] = useState('');
@@ -385,14 +401,33 @@ export default function CompanyPage() {
           <h2 className="mb-3 font-bold text-slate-900">Company Users ({users.length})</h2>
           <div className="divide-y divide-slate-100 text-sm">
             {users.map((u) => (
-              <div key={u.id} className="flex items-center justify-between py-2.5">
+              <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <div>
                   <div className="font-semibold text-slate-900">{u.fullName}</div>
                   <div className="text-xs text-slate-500">{u.email}</div>
                 </div>
-                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
-                  {u.role?.name || 'NO_ROLE'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                    {u.role?.name || 'NO_ROLE'}
+                  </span>
+                  {hasPermission('USERS_MANAGE') && currentUser?.id !== u.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTarget(u);
+                        setResetMode('generate');
+                        setResetManualPw('');
+                        setRequireChangeOnLogin(true);
+                        setResetError(null);
+                        setGeneratedTempPw(null);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      Reset Password
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -416,6 +451,174 @@ export default function CompanyPage() {
           </div>
         </div>
       </div>
+
+      {resetTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5 text-amber-500" />
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Reset User Password
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {resetTarget.fullName} ({resetTarget.email})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {generatedTempPw ? (
+              <div className="space-y-4">
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  Password has been reset and all active sessions for this user were revoked. Share this temporary password securely (shown once):
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100">
+                  <span className="select-all break-all">{generatedTempPw}</span>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard?.writeText(generatedTempPw)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResetTarget(null)}
+                  className="w-full rounded-lg bg-slate-900 py-2 text-sm font-semibold text-white hover:bg-slate-800 dark:bg-slate-700"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setResetError(null);
+                  if (resetMode === 'manual') {
+                    const { isValid } = evaluatePasswordStrength(resetManualPw);
+                    if (!isValid) {
+                      setResetError(
+                        'Manual password must be at least 12 characters with uppercase, lowercase, number, and special character.',
+                      );
+                      return;
+                    }
+                  }
+                  setResetBusy(true);
+                  try {
+                    const res = await apiFetch<{
+                      ok: boolean;
+                      temporaryPassword: string | null;
+                      message: string;
+                    }>(`/company/users/${resetTarget.id}/reset-password`, {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        mode: resetMode,
+                        ...(resetMode === 'manual' ? { newPassword: resetManualPw } : {}),
+                        requireChangeOnLogin,
+                      }),
+                    });
+                    if (res.temporaryPassword) {
+                      setGeneratedTempPw(res.temporaryPassword);
+                    } else {
+                      setMsg(`${resetTarget.fullName}: ${res.message}`);
+                      setResetTarget(null);
+                    }
+                  } catch (err) {
+                    setResetError(err instanceof Error ? err.message : 'Failed to reset password');
+                  } finally {
+                    setResetBusy(false);
+                  }
+                }}
+                className="space-y-4"
+              >
+                {resetError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+                    {resetError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetMode('generate')}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                      resetMode === 'generate'
+                        ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300'
+                        : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    Generate Temp Password
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetMode('manual')}
+                    className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                      resetMode === 'manual'
+                        ? 'border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300'
+                        : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    Enter Password Manually
+                  </button>
+                </div>
+
+                {resetMode === 'manual' && (
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      New Password (min 12 chars)
+                    </label>
+                    <PasswordInput
+                      required
+                      minLength={12}
+                      value={resetManualPw}
+                      onChange={setResetManualPw}
+                    />
+                    <PasswordStrengthMeter password={resetManualPw} />
+                  </div>
+                )}
+
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={requireChangeOnLogin}
+                    onChange={(e) => setRequireChangeOnLogin(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-amber-500"
+                  />
+                  Require user to change password on next login
+                </label>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetTarget(null)}
+                    className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={resetBusy}
+                    className="flex-1 rounded-lg bg-amber-500 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+                  >
+                    {resetBusy ? 'Resetting...' : 'Confirm Reset'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

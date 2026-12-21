@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { getJwtSecret } from './jwt-secret';
+import { RateLimitService } from '../../common/rate-limit/rate-limit.service';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { getJwtSecret } from './jwt-secret';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, RateLimitService],
   exports: [AuthService],
 })
 export class AuthModule {}

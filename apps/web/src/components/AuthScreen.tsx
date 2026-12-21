@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Building2, Eye, EyeOff, HardHat, Lock, Mail, UserPlus } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, HardHat, Lock, Mail, UserPlus } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
 import { useAuth } from './AuthContext';
 import { ThemeSelector } from './ThemeContext';
 
 export function AuthScreen() {
   const { login, registerCompany } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [error, setError] = useState<string | null>(null);
+  const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
+  const [smtpWarning, setSmtpWarning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   // Login state
@@ -34,6 +37,32 @@ export function AuthScreen() {
       await login(email, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setForgotSuccess(null);
+    setSmtpWarning(false);
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        smtpConfigured?: boolean;
+        message: string;
+      }>('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      setForgotSuccess(res.message);
+      if (res.smtpConfigured === false) {
+        setSmtpWarning(true);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to process reset request');
     } finally {
       setSubmitting(false);
     }
@@ -188,9 +217,23 @@ export function AuthScreen() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Password
-                </label>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError(null);
+                      setForgotSuccess(null);
+                      setSmtpWarning(false);
+                    }}
+                    className="text-xs font-semibold text-amber-600 hover:text-amber-500"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
@@ -240,6 +283,66 @@ export function AuthScreen() {
                   </button>
                 </div>
               </div>
+            </form>
+          ) : mode === 'forgot' ? (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Reset your password</h2>
+                <p className="text-sm text-slate-500">
+                  Enter your registered email to receive a 15-minute password reset link.
+                </p>
+              </div>
+
+              {forgotSuccess && (
+                <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{forgotSuccess}</span>
+                </div>
+              )}
+
+              {smtpWarning && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  Email delivery (SMTP) is not configured on the server yet. Please contact your Company Admin to reset your password, or configure SMTP environment variables in Hostinger.
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Registered Email
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full rounded-lg bg-amber-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+              >
+                {submitting ? 'Sending Reset Link...' : 'Send Reset Link'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError(null);
+                  setForgotSuccess(null);
+                }}
+                className="flex w-full items-center justify-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Sign In
+              </button>
             </form>
           ) : (
             <form onSubmit={handleRegister} className="space-y-3">

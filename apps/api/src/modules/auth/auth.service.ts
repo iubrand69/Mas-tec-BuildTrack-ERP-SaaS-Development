@@ -9,10 +9,14 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { SYSTEM_ROLE_DEFAULTS, normalizeThemePreference } from '@buildtrack/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccountingService } from '../accounting/accounting.service';
 import { AuditService } from '../../common/audit/audit.service';
+import { MailService } from '../../common/mail/mail.service';
+import { RateLimitService } from '../../common/rate-limit/rate-limit.service';
+import { validateStrongPassword } from './password-policy';
 
 export interface RegisterCompanyDto {
   companyName: string;
@@ -42,6 +46,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly accounting: AccountingService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly rateLimit: RateLimitService,
   ) {}
 
   async registerCompany(dto: RegisterCompanyDto) {
@@ -243,17 +249,227 @@ export class AuthService {
     };
   }
 
+  getSmtpStatus() {
+    return { configured: this.mail.isSmtpConfigured() };
+  }
+
+  async forgotPassword(email: string, clientIp = 'unknown') {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    this.rateLimit.consume(`forgot:${clientIp}:${cleanEmail}`, 5, 15 * 60 * 1000);
+
+    const genericResponse = {
+      ok: true,
+      smtpConfigured: this.mail.isSmtpConfigured(),
+      message:
+        'If an account with that email exists, a password reset link has been sent.',
+    };
+
+    if (!cleanEmail) {
+      return genericResponse;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { email: cleanEmail },
+      select: { id: true, email: true, fullName: true, isActive: true, companyId: true },
+    });
+
+    if (!user || !user.isActive) {
+      return genericResponse;
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      await tx.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+      if (user.companyId) {
+        await this.audit.log(
+          {
+            companyId: user.companyId,
+            actorUserId: user.id,
+            entityType: 'User',
+            entityId: user.id,
+            action: 'PASSWORD_RESET_REQUESTED',
+            afterData: { email: user.email },
+          },
+          tx,
+        );
+      }
+    });
+
+    const resetUrl = `${this.mail.getAppBaseUrl()}/reset-password?token=${rawToken}`;
+    await this.mail.sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.fullName,
+      resetUrl,
+    });
+
+    return genericResponse;
+  }
+
+  async resetPassword(dto: {
+    token: string;
+    newPassword: string;
+    confirmPassword: string;
+  }) {
+    const rawToken = (dto.token || '').trim();
+    if (!rawToken) {
+      throw new BadRequestException('Reset token is required.');
+    }
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('New password and confirmation do not match.');
+    }
+    validateStrongPassword(dto.newPassword);
+
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (!record || record.usedAt || record.expiresAt <= new Date() || !record.user.isActive) {
+      throw new BadRequestException('Reset link is invalid or has expired.');
+    }
+
+    const sameAsCurrent = await bcrypt.compare(dto.newPassword, record.user.passwordHash);
+    if (sameAsCurrent) {
+      throw new BadRequestException('New password must be different from your current password.');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+      await tx.user.update({
+        where: { id: record.userId },
+        data: {
+          passwordHash,
+          mustChangePassword: false,
+          passwordUpdatedAt: now,
+          tokenVersion: { increment: 1 },
+        },
+      });
+      if (record.user.companyId) {
+        await this.audit.log(
+          {
+            companyId: record.user.companyId,
+            actorUserId: record.userId,
+            entityType: 'User',
+            entityId: record.userId,
+            action: 'PASSWORD_RESET_COMPLETED',
+          },
+          tx,
+        );
+      }
+    });
+
+    return { ok: true, message: 'Password has been reset. You can now sign in.' };
+  }
+
+  async changePassword(
+    userId: string,
+    dto: {
+      currentPassword: string;
+      newPassword: string;
+      confirmPassword: string;
+    },
+  ) {
+    if (!dto.currentPassword) {
+      throw new BadRequestException('Current password is required.');
+    }
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('New password and confirmation do not match.');
+    }
+    validateStrongPassword(dto.newPassword);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { role: true, company: true },
+    });
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User account is inactive or missing.');
+    }
+
+    const currentMatches = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!currentMatches) {
+      throw new UnauthorizedException('Current password is incorrect.');
+    }
+
+    const sameAsCurrent = await bcrypt.compare(dto.newPassword, user.passwordHash);
+    if (sameAsCurrent) {
+      throw new BadRequestException('New password cannot be the same as your current password.');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    const now = new Date();
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      const u = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          mustChangePassword: false,
+          passwordUpdatedAt: now,
+          tokenVersion: { increment: 1 },
+        },
+        include: { role: true, company: true },
+      });
+      if (user.companyId) {
+        await this.audit.log(
+          {
+            companyId: user.companyId,
+            actorUserId: user.id,
+            entityType: 'User',
+            entityId: user.id,
+            action: 'PASSWORD_CHANGED',
+          },
+          tx,
+        );
+      }
+      return u;
+    });
+
+    const accessToken = this.signToken(updated);
+    return {
+      ok: true,
+      message: 'Password updated successfully. Other sessions have been signed out.',
+      accessToken,
+      user: this.serializeUser(updated, updated.company),
+    };
+  }
+
   private signToken(user: {
     id: string;
     email: string;
     companyId: string | null;
     isSuperAdmin: boolean;
+    tokenVersion?: number;
   }): string {
     return this.jwtService.sign({
       sub: user.id,
       email: user.email,
       companyId: user.companyId,
       isSuperAdmin: user.isSuperAdmin,
+      tokenVersion: user.tokenVersion ?? 1,
     });
   }
 
@@ -264,6 +480,7 @@ export class AuthService {
       fullName: user.fullName,
       phone: user.phone,
       isSuperAdmin: user.isSuperAdmin,
+      mustChangePassword: Boolean(user.mustChangePassword),
       themePreference: normalizeThemePreference(user.themePreference),
       companyId: user.companyId,
       company: company

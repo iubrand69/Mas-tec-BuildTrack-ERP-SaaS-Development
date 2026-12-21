@@ -1,16 +1,72 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Building2, Mail, Palette, Phone, Shield, UserCheck } from 'lucide-react';
-import { useAuth } from '@/components/AuthContext';
+import { Building2, KeyRound, Mail, Palette, Phone, Shield, UserCheck } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { useAuth, UserSession } from '@/components/AuthContext';
 import { ThemeSelector, useTheme } from '@/components/ThemeContext';
+import {
+  evaluatePasswordStrength,
+  PasswordInput,
+  PasswordStrengthMeter,
+} from '@/components/PasswordInput';
 
 export default function UserProfileAndAppearancePage() {
-  const { user } = useAuth();
+  const { user, applyAuthSession } = useAuth();
   const { preference, resolvedTheme, systemTheme } = useTheme();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState<string | null>(null);
 
   if (!user) return null;
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwSuccess(null);
+
+    if (newPassword !== confirmPassword) {
+      setPwError('New password and confirmation do not match.');
+      return;
+    }
+    const { isValid } = evaluatePasswordStrength(newPassword);
+    if (!isValid) {
+      setPwError(
+        'New password must be at least 12 characters and include uppercase, lowercase, number, and special character.',
+      );
+      return;
+    }
+
+    setPwBusy(true);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        message: string;
+        accessToken: string;
+        user: UserSession;
+      }>('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          currentPassword,
+          newPassword,
+          confirmPassword,
+        }),
+      });
+      applyAuthSession(res.accessToken, res.user);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwSuccess(res.message);
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'Failed to change password');
+    } finally {
+      setPwBusy(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -113,6 +169,98 @@ export default function UserProfileAndAppearancePage() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Change Password */}
+      <section
+        id="change-password"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+      >
+        <div className="mb-4 flex items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
+          <KeyRound className="h-5 w-5 text-amber-500" />
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Change Password
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Update your password (minimum 12 characters). Changing your password signs out other active sessions.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleChangePassword} className="max-w-lg space-y-4">
+          {user.mustChangePassword && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+              You are currently using a temporary password. Please set a new permanent password below.
+            </div>
+          )}
+
+          {pwError && (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
+              {pwError}
+            </div>
+          )}
+
+          {pwSuccess && (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+              {pwSuccess}
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              Current Password
+            </label>
+            <PasswordInput
+              required
+              showIcon
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              placeholder="Enter current password"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              New Password
+            </label>
+            <PasswordInput
+              required
+              minLength={12}
+              showIcon
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={setNewPassword}
+              placeholder="At least 12 characters"
+            />
+            <PasswordStrengthMeter password={newPassword} />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+              Confirm New Password
+            </label>
+            <PasswordInput
+              required
+              minLength={12}
+              showIcon
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              placeholder="Re-enter new password"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={pwBusy}
+            className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+          >
+            <KeyRound className="h-4 w-4" />
+            {pwBusy ? 'Updating Password...' : 'Update Password'}
+          </button>
+        </form>
       </section>
     </div>
   );

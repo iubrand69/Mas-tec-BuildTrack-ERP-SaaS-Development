@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
 import { THEME_PREFERENCES } from '@buildtrack/shared';
@@ -69,6 +70,37 @@ class UpdatePreferencesRequest {
   themePreference!: string;
 }
 
+class ForgotPasswordRequest {
+  @IsEmail()
+  email!: string;
+}
+
+class ResetPasswordRequest {
+  @IsString()
+  token!: string;
+
+  @IsString()
+  @MinLength(12)
+  newPassword!: string;
+
+  @IsString()
+  @MinLength(12)
+  confirmPassword!: string;
+}
+
+class ChangePasswordRequest {
+  @IsString()
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(12)
+  newPassword!: string;
+
+  @IsString()
+  @MinLength(12)
+  confirmPassword!: string;
+}
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -99,5 +131,36 @@ export class AuthController {
     @Body() body: UpdatePreferencesRequest,
   ) {
     return this.authService.updatePreferences(user.userId, body);
+  }
+
+  @Get('smtp-status')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  smtpStatus() {
+    return this.authService.getSmtpStatus();
+  }
+
+  @Post('forgot-password')
+  forgotPassword(@Body() body: ForgotPasswordRequest, @Req() req: Request) {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : forwarded?.split(',')[0]?.trim() || req.ip || 'unknown';
+    return this.authService.forgotPassword(body.email, clientIp);
+  }
+
+  @Post('reset-password')
+  resetPassword(@Body() body: ResetPasswordRequest) {
+    return this.authService.resetPassword(body);
+  }
+
+  @Post('change-password')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() body: ChangePasswordRequest,
+  ) {
+    return this.authService.changePassword(user.userId, body);
   }
 }

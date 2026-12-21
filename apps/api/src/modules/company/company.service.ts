@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   OnModuleInit,
@@ -9,6 +10,10 @@ import * as bcrypt from 'bcryptjs';
 import { SYSTEM_ROLE_DEFAULTS } from '@buildtrack/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../../common/audit/audit.service';
+import {
+  generateTemporaryPassword,
+  validateStrongPassword,
+} from '../auth/password-policy';
 
 @Injectable()
 export class CompanyService implements OnModuleInit {
@@ -248,6 +253,91 @@ export class CompanyService implements OnModuleInit {
     });
 
     return updated;
+  }
+
+  async resetTeamMemberPassword(
+    companyId: string | null,
+    actorUserId: string,
+    actorIsSuperAdmin: boolean,
+    targetUserId: string,
+    dto: {
+      mode: 'generate' | 'manual';
+      newPassword?: string;
+      requireChangeOnLogin?: boolean;
+    },
+  ) {
+    if (targetUserId === actorUserId) {
+      throw new BadRequestException(
+        'Admins cannot reset their own password here. Use Change Password in Profile Settings.',
+      );
+    }
+
+    const target = actorIsSuperAdmin
+      ? await this.prisma.user.findUnique({ where: { id: targetUserId } })
+      : await this.prisma.user.findFirst({
+          where: { id: targetUserId, companyId: companyId || '__NONE__' },
+        });
+
+    if (!target) {
+      throw new NotFoundException('User not found in your company');
+    }
+
+    if (target.isSuperAdmin && !actorIsSuperAdmin) {
+      throw new ForbiddenException('Only a Super Admin can reset a Super Admin account');
+    }
+
+    const plainPassword =
+      dto.mode === 'manual'
+        ? (dto.newPassword || '')
+        : generateTemporaryPassword(14);
+
+    validateStrongPassword(plainPassword);
+    const passwordHash = await bcrypt.hash(plainPassword, 10);
+    const requireChange = dto.requireChangeOnLogin !== false;
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId: target.id, usedAt: null },
+        data: { usedAt: now },
+      });
+      await tx.user.update({
+        where: { id: target.id },
+        data: {
+          passwordHash,
+          mustChangePassword: requireChange,
+          passwordUpdatedAt: now,
+          tokenVersion: { increment: 1 },
+        },
+      });
+      if (target.companyId) {
+        await this.audit.log(
+          {
+            companyId: target.companyId,
+            actorUserId,
+            entityType: 'User',
+            entityId: target.id,
+            action: 'PASSWORD_RESET_BY_ADMIN',
+            afterData: {
+              targetUserId: target.id,
+              targetEmail: target.email,
+              mode: dto.mode,
+              requireChangeOnLogin: requireChange,
+            },
+          },
+          tx,
+        );
+      }
+    });
+
+    return {
+      ok: true,
+      userId: target.id,
+      email: target.email,
+      requireChangeOnLogin: requireChange,
+      temporaryPassword: dto.mode === 'generate' ? plainPassword : null,
+      message: 'Password has been reset and active sessions were revoked.',
+    };
   }
 
   async listRoles(companyId: string) {

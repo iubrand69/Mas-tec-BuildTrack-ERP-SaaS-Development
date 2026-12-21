@@ -12,6 +12,7 @@ import {
   IsArray,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -72,6 +73,19 @@ class UpdateRolePermissionsDto {
   @IsArray() @IsString({ each: true }) permissions!: string[];
 }
 
+class AdminResetUserPasswordDto {
+  @IsIn(['generate', 'manual'])
+  mode!: 'generate' | 'manual';
+
+  @IsOptional()
+  @IsString()
+  newPassword?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  requireChangeOnLogin?: boolean;
+}
+
 @ApiTags('Company, Users & RBAC')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -119,6 +133,22 @@ export class CompanyController {
     return this.companyService.updateUserRoleOrStatus(
       user.companyId!,
       user.userId,
+      id,
+      body,
+    );
+  }
+
+  @Post('users/:id/reset-password')
+  @RequirePermissions(Permission.USERS_MANAGE)
+  resetUserPassword(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: AdminResetUserPasswordDto,
+  ) {
+    return this.companyService.resetTeamMemberPassword(
+      user.companyId,
+      user.userId,
+      user.isSuperAdmin,
       id,
       body,
     );

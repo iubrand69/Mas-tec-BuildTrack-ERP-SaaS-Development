@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (pathname?.startsWith('/quote-approval')) {
+  if (pathname?.startsWith('/quote-approval') || pathname?.startsWith('/reset-password')) {
     return <>{children}</>;
   }
 
@@ -448,7 +448,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden p-3 print:p-0 sm:p-4 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-hidden p-3 print:p-0 sm:p-4 lg:p-8">
+          {user.mustChangePassword && !pathname?.startsWith('/settings') && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+              <span>
+                <strong>Action Required:</strong> You are signed in with a temporary password. Please update your password now.
+              </span>
+              <Link
+                href="/settings#change-password"
+                className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Change Password
+              </Link>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

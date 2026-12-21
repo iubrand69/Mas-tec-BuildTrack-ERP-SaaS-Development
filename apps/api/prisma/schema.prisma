@@ -452,20 +452,37 @@ model User {
   email        String   @unique
   fullName     String
   phone        String?
-  passwordHash    String
-  isSuperAdmin    Boolean  @default(false)
-  isActive        Boolean  @default(true)
-  themePreference String   @default("system")
-  createdAt       DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  passwordHash       String
+  isSuperAdmin       Boolean   @default(false)
+  isActive           Boolean   @default(true)
+  themePreference    String    @default("system")
+  tokenVersion       Int       @default(1)
+  mustChangePassword Boolean   @default(false)
+  passwordUpdatedAt  DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  managedSites      Site[]       @relation("SiteManager")
-  auditLogs         AuditLog[]
-  technicianProfile Technician?
-  preparedQuotations Quotation[] @relation("QuotationPreparedBy")
-  salesQuotations    Quotation[] @relation("QuotationSalesperson")
+  managedSites       Site[]               @relation("SiteManager")
+  auditLogs          AuditLog[]
+  technicianProfile  Technician?
+  preparedQuotations Quotation[]          @relation("QuotationPreparedBy")
+  salesQuotations    Quotation[]          @relation("QuotationSalesperson")
+  passwordResetTokens PasswordResetToken[]
 
   @@index([companyId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Project {

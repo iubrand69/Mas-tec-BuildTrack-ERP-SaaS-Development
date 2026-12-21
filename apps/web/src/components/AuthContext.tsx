@@ -11,6 +11,7 @@ export interface UserSession {
   fullName: string;
   phone?: string | null;
   isSuperAdmin: boolean;
+  mustChangePassword?: boolean;
   themePreference?: ThemePreference;
   companyId: string | null;
   company: {
@@ -37,6 +38,7 @@ interface AuthContextValue {
   registerCompany: (payload: Record<string, unknown>) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
+  applyAuthSession: (accessToken: string, updatedUser: UserSession) => void;
   hasPermission: (perm: string) => boolean;
 }
 
@@ -83,6 +85,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await syncWithAccount(res.user.themePreference, true);
   };
 
+  const applyAuthSession = useCallback(
+    (accessToken: string, updatedUser: UserSession) => {
+      setStoredToken(accessToken);
+      setUser(updatedUser);
+    },
+    [],
+  );
+
   const registerCompany = async (payload: Record<string, unknown>) => {
     const res = await apiFetch<{ accessToken: string; user: UserSession }>(
       '/auth/register-company',
@@ -109,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, registerCompany, logout, refreshProfile, hasPermission }}
+      value={{ user, loading, login, registerCompany, logout, refreshProfile, applyAuthSession, hasPermission }}
     >
       {children}
     </AuthContext.Provider>
