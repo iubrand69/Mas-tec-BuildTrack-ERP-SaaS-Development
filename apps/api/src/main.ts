@@ -6,7 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
+export async function createConfiguredNestApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.disable('x-powered-by');
 
@@ -57,6 +57,11 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
+  return app;
+}
+
+async function bootstrap() {
+  const app = await createConfiguredNestApp();
   const port = Number(process.env.PORT || 4000);
   const host = process.env.HOST || '0.0.0.0';
   await app.listen(port, host);
@@ -64,4 +69,6 @@ async function bootstrap() {
   console.log(`[MasTec API] Health check at http://${host}:${port}/health`);
 }
 
-bootstrap();
+if (require.main === module) {
+  bootstrap();
+}
