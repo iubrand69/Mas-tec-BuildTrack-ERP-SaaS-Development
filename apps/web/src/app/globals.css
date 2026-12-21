@@ -143,11 +143,12 @@ html.dark option {
 }
 
 /* Centralized dark-theme token adaptation for shared ERP surfaces, tables, inputs, and status badges.
+   Kept outside @layer utilities so Tailwind does not expand tag.class selectors (e.g. span.bg-slate-900) into descendant rules.
+   Uses :where(...) to keep specificity at (0,1,1) so explicit Tailwind dark:* utilities (0,2,0) always take precedence.
    Explicitly excludes .print-sheet and [data-theme-lock="light"] so A4 printouts, company logos, and uploaded images stay true to paper/original color. */
-@layer utilities {
-  html.dark :where(.bg-white, .bg-white\/80, .bg-white\/90):where(:not(.print-sheet, .print-sheet *, [data-theme-lock='light'], [data-theme-lock='light'] *)) {
-    background-color: var(--bg-card);
-  }
+html.dark :where(.bg-white, .bg-white\/80, .bg-white\/90):where(:not(.print-sheet, .print-sheet *, [data-theme-lock='light'], [data-theme-lock='light'] *)) {
+  background-color: var(--bg-card);
+}
   html.dark :where(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/70, .bg-slate-50\/90):where(:not(.print-sheet, .print-sheet *, [data-theme-lock='light'], [data-theme-lock='light'] *)) {
     background-color: var(--bg-elevated);
   }
@@ -250,7 +251,6 @@ html.dark option {
   html.dark :where(.text-indigo-700, .text-indigo-800, .text-indigo-950):where(:not(.print-sheet, .print-sheet *, .bg-indigo-600)) {
     color: #a5b4fc;
   }
-}
 
 @media print {
   @page {
