@@ -309,12 +309,12 @@ export function ThemeSelector({
             onClick={() => void setThemePreference(opt.id)}
             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               selected
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                ? 'bg-amber-500 text-slate-950 shadow-sm dark:bg-amber-500 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden sm:inline">{opt.shortLabel}</span>
+            <span className="hidden bg-transparent sm:inline">{opt.shortLabel}</span>
           </button>
         );
       })}
