@@ -25,6 +25,11 @@ const handleNext = nextApp.getRequestHandler();
 
 let apiChild = null;
 let apiLastError = null;
+let apiStderrTail = '';
+
+function sanitizeLog(text) {
+  return String(text || '').replace(/(postgres(?:ql)?:\/\/[^:\s]+:)([^@\s]+)(@)/gi, '$1***$3');
+}
 
 function runMigrationsAndStartApi() {
   const dbUrl = process.env.DATABASE_URL?.trim();
@@ -51,7 +56,7 @@ function runMigrationsAndStartApi() {
   console.log(`[BuildTrack] Starting NestJS API on 127.0.0.1:${API_PORT}...`);
   apiChild = spawn(process.execPath, ['apps/api/dist/src/main.js'], {
     cwd: __dirname,
-    stdio: 'inherit',
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
       HOST: '127.0.0.1',
@@ -59,8 +64,18 @@ function runMigrationsAndStartApi() {
     },
   });
 
+  apiChild.stdout?.on('data', (chunk) => {
+    process.stdout.write(chunk);
+  });
+
+  apiChild.stderr?.on('data', (chunk) => {
+    process.stderr.write(chunk);
+    apiStderrTail = (apiStderrTail + sanitizeLog(chunk.toString('utf8'))).slice(-600);
+  });
+
   apiChild.on('exit', (code, signal) => {
-    apiLastError = `API process exited (code=${code}, signal=${signal})`;
+    const tail = apiStderrTail.trim();
+    apiLastError = `API process exited (code=${code}, signal=${signal})${tail ? ` | ${tail}` : ''}`;
     console.error(`[BuildTrack] ${apiLastError}`);
   });
 }
