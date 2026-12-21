@@ -48,11 +48,16 @@ async function main() {
   });
 
   // 2. Seed Platform Super-Admin
-  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL || 'inam.111@gmail.com';
-  const superPass = await bcrypt.hash('BuildTrack@2026', 10);
+  const superAdminEmail = (process.env.SUPER_ADMIN_EMAIL || 'inam.111@gmail.com').trim().toLowerCase();
+  const configuredSuperPass = process.env.SUPER_ADMIN_PASSWORD?.trim();
+  const superPass = await bcrypt.hash(configuredSuperPass || 'BuildTrack@2026', 10);
   await prisma.user.upsert({
     where: { email: superAdminEmail },
-    update: { isSuperAdmin: true },
+    update: {
+      isSuperAdmin: true,
+      isActive: true,
+      ...(configuredSuperPass ? { passwordHash: superPass, mustChangePassword: false } : {}),
+    },
     create: {
       email: superAdminEmail,
       fullName: 'BuildTrack Platform Admin',

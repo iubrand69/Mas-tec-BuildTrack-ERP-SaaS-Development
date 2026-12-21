@@ -348,7 +348,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setProfileMenuOpen((v) => !v)}
                 aria-expanded={profileMenuOpen}
                 aria-haspopup="menu"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               >
                 <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold text-slate-950">
                   {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
@@ -360,7 +360,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {profileMenuOpen && (
                 <div
                   role="menu"
-                  style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-default)' }}
                   className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
                   <div className="border-b border-slate-200 px-2.5 py-2 dark:border-slate-700">
@@ -389,7 +388,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             key={mode}
                             type="button"
                             onClick={() => void setThemePreference(mode)}
-                            className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition ${
+                            className={`flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${
                               active
                                 ? 'bg-amber-500 text-slate-950'
                                 : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
@@ -407,7 +406,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/settings"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 dark:text-slate-100 dark:hover:bg-slate-800"
                     >
                       <Palette className="h-3.5 w-3.5 text-amber-500" />
                       User Profile &amp; Appearance
@@ -415,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href="/company"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-900 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 dark:text-slate-100 dark:hover:bg-slate-800"
                     >
                       <Settings className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                       Application &amp; Company Settings
@@ -425,7 +424,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       <FileText className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
                       OpenAPI Docs
@@ -436,7 +435,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setProfileMenuOpen(false);
                         logout();
                       }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/15"
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 dark:text-red-300 dark:hover:bg-red-500/15"
                     >
                       <LogOut className="h-3.5 w-3.5" />
                       Sign Out
