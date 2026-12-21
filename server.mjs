@@ -41,8 +41,12 @@ async function initApiInProcess() {
     );
     if (res.stdout) process.stdout.write(res.stdout);
     if (res.stderr) process.stderr.write(res.stderr);
+    const combined = sanitizeLog(`${res.stdout || ''}\n${res.stderr || ''}`.trim());
     if (res.status !== 0) {
       console.error(`[BuildTrack] prisma migrate deploy exited with code ${res.status}`);
+      process.env.BUILDTRACK_MIGRATION_STATUS = `failed (code=${res.status}): ${combined.slice(-500)}`;
+    } else {
+      process.env.BUILDTRACK_MIGRATION_STATUS = `ok: ${combined.slice(-300)}`;
     }
   } else {
     console.warn('[BuildTrack] Skipping prisma migrate deploy: DATABASE_URL is not configured.');

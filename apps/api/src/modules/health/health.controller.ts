@@ -65,6 +65,7 @@ export class HealthController {
         database,
         schema,
         redis,
+        migration: process.env.BUILDTRACK_MIGRATION_STATUS || 'not_run',
       },
     };
 

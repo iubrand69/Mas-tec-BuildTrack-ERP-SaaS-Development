@@ -21,6 +21,7 @@ describe('HealthController & Production Security', () => {
       database: 'up',
       schema: 'ready',
       redis: 'not_configured_db_fallback',
+      migration: 'not_run',
     });
 
     if (prevRedis !== undefined) {
