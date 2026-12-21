@@ -1,0 +1,703 @@
+export const INTERIOR_PROJECT_TYPES = [
+  'COMPLETE_RESIDENTIAL',
+  'APARTMENT',
+  'VILLA',
+  'INDEPENDENT_HOUSE',
+  'OFFICE',
+  'COMMERCIAL',
+  'HOTEL',
+  'RESTAURANT',
+  'RETAIL_SHOP',
+  'SALON_SPA',
+  'HOSPITAL_CLINIC',
+  'CUSTOM',
+] as const;
+
+export type InteriorProjectType = (typeof INTERIOR_PROJECT_TYPES)[number];
+
+export const INTERIOR_PROJECT_TYPE_LABELS: Record<InteriorProjectType, string> = {
+  COMPLETE_RESIDENTIAL: 'Complete Residential Interior',
+  APARTMENT: 'Apartment Interior',
+  VILLA: 'Villa Interior',
+  INDEPENDENT_HOUSE: 'Independent House Interior',
+  OFFICE: 'Office Interior',
+  COMMERCIAL: 'Commercial Interior',
+  HOTEL: 'Hotel Interior',
+  RESTAURANT: 'Restaurant Interior',
+  RETAIL_SHOP: 'Retail Shop Interior',
+  SALON_SPA: 'Salon and Spa Interior',
+  HOSPITAL_CLINIC: 'Hospital and Clinic Interior',
+  CUSTOM: 'Custom Interior Project',
+};
+
+export const INTERIOR_PACKAGE_TIERS = [
+  'BASIC',
+  'STANDARD',
+  'PREMIUM',
+  'LUXURY',
+  'CUSTOM',
+] as const;
+
+export type InteriorPackageTier = (typeof INTERIOR_PACKAGE_TIERS)[number];
+
+export interface InteriorPackagePreset {
+  tier: InteriorPackageTier;
+  name: string;
+  description: string;
+  specificationStandard: string;
+  preferredGrades: string;
+  includedCategoryCodes: string[];
+  suggestedBudgetPerSqFt?: string;
+}
+
+export const INTERIOR_PACKAGE_PRESETS: InteriorPackagePreset[] = [
+  {
+    tier: 'BASIC',
+    name: 'Basic Interior Package',
+    description: 'Essential modular wardrobes, kitchen carcass, basic lighting & emulsion finishes.',
+    specificationStandard: 'Commercial Ply / MR Grade, 0.8mm Laminate, Standard Hardware',
+    preferredGrades: 'IS 303 MR Plywood, 0.8mm Matte Laminate, Basic LED Downlights',
+    includedCategoryCodes: ['LIVING_ROOM', 'MASTER_BEDROOM', 'KITCHEN', 'DOORS_HARDWARE', 'LIGHTING_ELECTRICAL'],
+  },
+  {
+    tier: 'STANDARD',
+    name: 'Standard Interior Package',
+    description: 'Complete modular woodwork, false ceiling, kitchen accessories & branded fittings.',
+    specificationStandard: 'BWR Marine Ply, 1mm Textured Laminate, Soft-Close Channels & Hinges',
+    preferredGrades: 'IS 303 BWR / HDHMR, 1mm Laminate, Soft-Close Hardware, Quartz Countertop',
+    includedCategoryCodes: [
+      'LIVING_ROOM',
+      'MASTER_BEDROOM',
+      'OTHER_BEDROOMS',
+      'KITCHEN',
+      'DINING_ROOM',
+      'BATHROOM_VANITY',
+      'CEILING_WALL_DESIGN',
+      'DOORS_HARDWARE',
+      'LIGHTING_ELECTRICAL',
+    ],
+  },
+  {
+    tier: 'PREMIUM',
+    name: 'Premium Interior Package',
+    description: 'Bespoke fluted/veneer panelling, acrylic/PU kitchen, designer lighting & soft furnishings.',
+    specificationStandard: 'IS 710 Marine Ply / Birch, Acrylic / Veneer / PU Finish, Branded Smart Hardware',
+    preferredGrades: 'BWP Marine Ply, Fluted WPC, High-Gloss Acrylic/PU, COB & Profile Lighting',
+    includedCategoryCodes: [
+      'LIVING_ROOM',
+      'MASTER_BEDROOM',
+      'OTHER_BEDROOMS',
+      'KITCHEN',
+      'DINING_ROOM',
+      'BATHROOM_VANITY',
+      'ENTRANCE_FOYER',
+      'CEILING_WALL_DESIGN',
+      'FLOORING_SURFACES',
+      'DOORS_HARDWARE',
+      'LIGHTING_ELECTRICAL',
+      'SOFT_FURNISHING',
+    ],
+  },
+  {
+    tier: 'LUXURY',
+    name: 'Luxury Interior Package',
+    description: 'Full turnkey luxury interiors with custom furniture, natural marble, automation & appliances.',
+    specificationStandard: 'Architectural Veneer, Italian Marble / Quartz, Home Automation & Designer Chandeliers',
+    preferredGrades: 'Natural Veneer, Imported Marble, Concealed Automation, Integrated Appliances',
+    includedCategoryCodes: [
+      'LIVING_ROOM',
+      'MASTER_BEDROOM',
+      'OTHER_BEDROOMS',
+      'KITCHEN',
+      'DINING_ROOM',
+      'BATHROOM_VANITY',
+      'HOME_OFFICE',
+      'ENTRANCE_FOYER',
+      'POOJA_ROOM',
+      'STAIRCASE_INTERIOR',
+      'BALCONY_OUTDOOR',
+      'CEILING_WALL_DESIGN',
+      'FLOORING_SURFACES',
+      'DOORS_HARDWARE',
+      'LIGHTING_ELECTRICAL',
+      'SOFT_FURNISHING',
+      'FURNITURE_STORAGE',
+      'APPLIANCES_SMART_HOME',
+    ],
+  },
+  {
+    tier: 'CUSTOM',
+    name: 'Custom Interior Package',
+    description: 'Flexible room-by-room bespoke package configured without tier restrictions.',
+    specificationStandard: 'Custom Specification Per Room & Category',
+    preferredGrades: 'Client & Designer Configured',
+    includedCategoryCodes: [],
+  },
+];
+
+export const INTERIOR_PRICING_MODES = [
+  'MATERIAL_ONLY',
+  'SUPPLY_AND_INSTALL',
+  'LABOUR_ONLY',
+  'COMPLETE_PACKAGE',
+] as const;
+
+export type InteriorPricingMode = (typeof INTERIOR_PRICING_MODES)[number];
+
+export const INTERIOR_PRICING_MODE_LABELS: Record<InteriorPricingMode, string> = {
+  MATERIAL_ONLY: 'Material-Only Price',
+  SUPPLY_AND_INSTALL: 'Supply & Installation Price',
+  LABOUR_ONLY: 'Labour-Only Price',
+  COMPLETE_PACKAGE: 'Complete Product Package Price',
+};
+
+export const INTERIOR_SELECTION_STATUSES = [
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'REJECTED',
+  'REVISION_REQUESTED',
+  'ALTERNATIVE_SUGGESTED',
+  'REPLACED',
+] as const;
+
+export type InteriorSelectionStatus = (typeof INTERIOR_SELECTION_STATUSES)[number];
+
+export const INTERIOR_UNITS = [
+  'Nos.',
+  'Sq. Ft.',
+  'Sq. Meter',
+  'Rft.',
+  'Set',
+  'Pair',
+  'Lot',
+  'Box',
+  'Roll',
+  'Meter',
+  'Lumpsum',
+] as const;
+
+export const INTERIOR_BUDGET_GROUPS = [
+  'Furniture',
+  'Modular Kitchen',
+  'Lighting',
+  'Electrical Interior',
+  'Ceiling',
+  'Wall Finish',
+  'Flooring',
+  'Soft Furnishing',
+  'Appliances & Smart Home',
+  'Bathroom & Vanity',
+  'Doors & Hardware',
+  'General / Custom',
+] as const;
+
+export interface InteriorCategoryDefinition {
+  order: number;
+  letter: string;
+  code: string;
+  name: string;
+  budgetGroup: string;
+  defaultRoomName: string;
+  items: string[];
+}
+
+export const INTERIOR_ROOM_CATEGORIES: InteriorCategoryDefinition[] = [
+  {
+    order: 1,
+    letter: 'A',
+    code: 'LIVING_ROOM',
+    name: 'Living Room',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Living Room',
+    items: [
+      'TV Unit',
+      'TV Back Panel',
+      'Wall Cladding',
+      'Fluted Panels',
+      'Decorative Wall Panels',
+      'Sofa',
+      'Sectional Sofa',
+      'Lounge Chairs',
+      'Center Table',
+      'Side Tables',
+      'Display Unit',
+      'Crockery Unit',
+      'Bookshelf',
+      'Console Table',
+      'False Ceiling',
+      'Cove Lighting',
+      'Chandeliers',
+      'Pendant Lights',
+      'Wall Lights',
+      'Curtains',
+      'Blinds',
+      'Carpets and Rugs',
+      'Decorative Accessories',
+    ],
+  },
+  {
+    order: 2,
+    letter: 'B',
+    code: 'MASTER_BEDROOM',
+    name: 'Master Bedroom',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Master Bedroom',
+    items: [
+      'Bed Frame',
+      'Headboard',
+      'Upholstered Headboard',
+      'Bedside Tables',
+      'Wardrobe',
+      'Sliding Wardrobe',
+      'Hinged Wardrobe',
+      'Walk-in Wardrobe',
+      'Dressing Table',
+      'Mirror',
+      'Study Table',
+      'Side Cabinets',
+      'Wall Panels',
+      'Wallpaper',
+      'Ceiling Design',
+      'Ceiling Lights',
+      'Bedside Lights',
+      'Curtains',
+      'Blinds',
+      'Mattress',
+      'Bedding and Soft Furnishings',
+    ],
+  },
+  {
+    order: 3,
+    letter: 'C',
+    code: 'OTHER_BEDROOMS',
+    name: 'Other Bedrooms',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Bedroom 2',
+    items: [
+      'Single Bed',
+      'Double Bed',
+      'Bunk Bed',
+      'Wardrobe',
+      'Study Table',
+      'Bookshelf',
+      'Dressing Unit',
+      'Headboard',
+      'Wall Panels',
+      'Wallpaper',
+      'Ceiling',
+      'Lighting',
+      'Curtains',
+      'Rugs',
+    ],
+  },
+  {
+    order: 4,
+    letter: 'D',
+    code: 'KITCHEN',
+    name: 'Kitchen',
+    budgetGroup: 'Modular Kitchen',
+    defaultRoomName: 'Kitchen',
+    items: [
+      'Modular Kitchen',
+      'Base Cabinets',
+      'Wall Cabinets',
+      'Tall Units',
+      'Pantry Units',
+      'Kitchen Island',
+      'Breakfast Counter',
+      'Countertop',
+      'Backsplash',
+      'Cabinet Shutters',
+      'Cabinet Handles',
+      'Hinges',
+      'Drawer Channels',
+      'Tandem Drawers',
+      'Magic Corner',
+      'Bottle Pull-out',
+      'Cutlery Organizer',
+      'Under-Sink Organizer',
+      'Kitchen Sink',
+      'Sink Mixer',
+      'Chimney',
+      'Hob',
+      'Built-in Oven',
+      'Microwave',
+      'Refrigerator',
+      'Dishwasher',
+      'Water Purifier',
+      'Under-Cabinet Lighting',
+      'Kitchen Ceiling',
+      'Flooring and Wall Tiles',
+    ],
+  },
+  {
+    order: 5,
+    letter: 'E',
+    code: 'DINING_ROOM',
+    name: 'Dining Room',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Dining Room',
+    items: [
+      'Dining Table',
+      'Dining Chairs',
+      'Bench Seating',
+      'Crockery Unit',
+      'Buffet Cabinet',
+      'Display Cabinet',
+      'Mirror',
+      'Wall Panels',
+      'Pendant Lighting',
+      'Chandelier',
+      'Ceiling Design',
+      'Curtains',
+      'Rugs',
+    ],
+  },
+  {
+    order: 6,
+    letter: 'F',
+    code: 'BATHROOM_VANITY',
+    name: 'Bathroom and Vanity Interior',
+    budgetGroup: 'Bathroom & Vanity',
+    defaultRoomName: 'Master Bathroom',
+    items: [
+      'Vanity Cabinet',
+      'Mirror Cabinet',
+      'LED Mirror',
+      'Wash Basin',
+      'Countertop',
+      'Storage Units',
+      'Shower Partition',
+      'Shower Enclosure',
+      'Shower Fixtures',
+      'Faucets and Mixers',
+      'Towel Rack',
+      'Accessories',
+      'Bathroom Lighting',
+      'Wall and Floor Tiles',
+      'Decorative Wall Finishes',
+    ],
+  },
+  {
+    order: 7,
+    letter: 'G',
+    code: 'HOME_OFFICE',
+    name: 'Home Office / Study Room',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Study / Home Office',
+    items: [
+      'Work Desk',
+      'Executive Desk',
+      'Office Chair',
+      'Storage Cabinets',
+      'Bookshelves',
+      'Display Shelves',
+      'File Storage',
+      'Desk Lighting',
+      'Acoustic Panels',
+      'Wall Panels',
+      'Curtains and Blinds',
+    ],
+  },
+  {
+    order: 8,
+    letter: 'H',
+    code: 'ENTRANCE_FOYER',
+    name: 'Entrance and Foyer',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Entrance Foyer',
+    items: [
+      'Main Entrance Console',
+      'Shoe Rack',
+      'Seating Bench',
+      'Decorative Mirror',
+      'Wall Cladding',
+      'Fluted Panels',
+      'Feature Lighting',
+      'Decorative Partitions',
+      'Storage Cabinets',
+    ],
+  },
+  {
+    order: 9,
+    letter: 'I',
+    code: 'POOJA_ROOM',
+    name: 'Pooja Room',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Pooja Room',
+    items: [
+      'Pooja Unit',
+      'Mandir',
+      'Back Panel',
+      'CNC Panels',
+      'Jaali Panels',
+      'Marble and Stone Finish',
+      'Drawers and Storage',
+      'Decorative Lighting',
+      'Brass Accessories',
+    ],
+  },
+  {
+    order: 10,
+    letter: 'J',
+    code: 'STAIRCASE_INTERIOR',
+    name: 'Staircase Interior',
+    budgetGroup: 'Wall Finish',
+    defaultRoomName: 'Staircase',
+    items: [
+      'Railing',
+      'Glass Railing',
+      'Wooden Handrail',
+      'Metal Handrail',
+      'Staircase Cladding',
+      'Wall Panels',
+      'Feature Lighting',
+      'Pendant Lights',
+      'Under-Step Lighting',
+    ],
+  },
+  {
+    order: 11,
+    letter: 'K',
+    code: 'BALCONY_OUTDOOR',
+    name: 'Balcony and Outdoor Interior',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Balcony / Terrace',
+    items: [
+      'Outdoor Furniture',
+      'Balcony Seating',
+      'Planter Boxes',
+      'Artificial Grass',
+      'Deck Flooring',
+      'Outdoor Wall Cladding',
+      'Pergola',
+      'Outdoor Lighting',
+      'Privacy Screens',
+      'Outdoor Curtains',
+    ],
+  },
+  {
+    order: 12,
+    letter: 'L',
+    code: 'CEILING_WALL_DESIGN',
+    name: 'Complete Ceiling and Wall Design',
+    budgetGroup: 'Ceiling',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Gypsum Ceiling',
+      'POP Ceiling',
+      'Wooden Ceiling',
+      'PVC Ceiling',
+      'Stretch Ceiling',
+      'Cove Ceiling',
+      'Decorative Ceiling',
+      'Fluted Wall Panels',
+      'WPC Panels',
+      'MDF Panels',
+      'Veneer Panels',
+      'Laminate Panels',
+      'Stone Cladding',
+      'Marble Cladding',
+      'Wallpaper',
+      'Textured Paint',
+      'Decorative Mouldings',
+      'CNC Jaali',
+      'Acoustic Panels',
+    ],
+  },
+  {
+    order: 13,
+    letter: 'M',
+    code: 'FLOORING_SURFACES',
+    name: 'Flooring and Surface Finishes',
+    budgetGroup: 'Flooring',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Wooden Flooring',
+      'Laminate Flooring',
+      'SPC Flooring',
+      'Vinyl Flooring',
+      'Engineered Wood',
+      'Marble',
+      'Granite',
+      'Natural Stone',
+      'Carpet Flooring',
+      'Decorative Tiles',
+      'Skirting',
+      'Transition Profiles',
+    ],
+  },
+  {
+    order: 14,
+    letter: 'N',
+    code: 'DOORS_HARDWARE',
+    name: 'Doors and Interior Hardware',
+    budgetGroup: 'Doors & Hardware',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Internal Doors',
+      'Flush Doors',
+      'Veneer Doors',
+      'Laminated Doors',
+      'Glass Doors',
+      'Sliding Doors',
+      'Wardrobe Shutters',
+      'Door Frames',
+      'Door Handles',
+      'Locks',
+      'Hinges',
+      'Door Closers',
+      'Sliding Systems',
+      'Soft-Close Systems',
+    ],
+  },
+  {
+    order: 15,
+    letter: 'O',
+    code: 'LIGHTING_ELECTRICAL',
+    name: 'Lighting and Electrical Interior Products',
+    budgetGroup: 'Lighting',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Chandeliers',
+      'Pendant Lights',
+      'Track Lights',
+      'Spotlights',
+      'COB Lights',
+      'LED Strips',
+      'Profile Lights',
+      'Cove Lights',
+      'Wall Lights',
+      'Table Lamps',
+      'Floor Lamps',
+      'Decorative Lights',
+      'Smart Switches',
+      'Dimmers',
+      'Smart Lighting Controls',
+      'Home Automation Products',
+      'Fans',
+      'Exhaust Fans',
+    ],
+  },
+  {
+    order: 16,
+    letter: 'P',
+    code: 'SOFT_FURNISHING',
+    name: 'Soft Furnishing and Decor',
+    budgetGroup: 'Soft Furnishing',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Curtains',
+      'Sheer Curtains',
+      'Blackout Curtains',
+      'Roman Blinds',
+      'Roller Blinds',
+      'Upholstery Fabric',
+      'Sofa Fabric',
+      'Cushions',
+      'Bedding',
+      'Bed Covers',
+      'Rugs',
+      'Carpets',
+      'Wall Art',
+      'Paintings',
+      'Mirrors',
+      'Decorative Vases',
+      'Sculptures',
+      'Indoor Plants',
+      'Decorative Accessories',
+    ],
+  },
+  {
+    order: 17,
+    letter: 'Q',
+    code: 'FURNITURE_STORAGE',
+    name: 'Furniture and Storage',
+    budgetGroup: 'Furniture',
+    defaultRoomName: 'Common / Whole Project',
+    items: [
+      'Custom Furniture',
+      'Ready-Made Furniture',
+      'TV Cabinets',
+      'Wardrobes',
+      'Walk-in Wardrobes',
+      'Crockery Units',
+      'Display Cabinets',
+      'Storage Units',
+      'Shoe Cabinets',
+      'Bookshelves',
+      'Sideboards',
+      'Beds',
+      'Sofas',
+      'Chairs',
+      'Tables',
+      'Office Furniture',
+    ],
+  },
+  {
+    order: 18,
+    letter: 'R',
+    code: 'APPLIANCES_SMART_HOME',
+    name: 'Appliances and Smart Home Products',
+    budgetGroup: 'Appliances & Smart Home',
+    defaultRoomName: 'Kitchen & Living',
+    items: [
+      'Air Conditioners',
+      'Smart TVs',
+      'Refrigerators',
+      'Washing Machines',
+      'Dryers',
+      'Dishwashers',
+      'Ovens',
+      'Microwaves',
+      'Hobs',
+      'Chimneys',
+      'Water Purifiers',
+      'Smart Locks',
+      'Video Door Phones',
+      'Smart Curtains',
+      'Smart Switches',
+      'Home Automation Systems',
+      'Speakers',
+      'Home Theatre Systems',
+    ],
+  },
+];
+
+export function classifyInteriorBudgetGroup(categoryName?: string | null, subcategoryName?: string | null): string {
+  const cat = `${categoryName || ''} ${subcategoryName || ''}`.toLowerCase();
+  if (cat.includes('kitchen') || cat.includes('pantry') || cat.includes('tandem') || cat.includes('hob') || cat.includes('chimney')) {
+    return 'Modular Kitchen';
+  }
+  if (cat.includes('smart switch') || cat.includes('dimmer') || cat.includes('automation') || cat.includes('fan')) {
+    return 'Electrical Interior';
+  }
+  if (cat.includes('light') || cat.includes('chandelier') || cat.includes('pendant') || cat.includes('lamp') || cat.includes('cob')) {
+    return 'Lighting';
+  }
+  if (cat.includes('ceiling') || cat.includes('gypsum') || cat.includes('pop')) {
+    return 'Ceiling';
+  }
+  if (cat.includes('wall') || cat.includes('fluted') || cat.includes('cladding') || cat.includes('wallpaper') || cat.includes('paint') || cat.includes('moulding') || cat.includes('jaali') || cat.includes('cnc')) {
+    return 'Wall Finish';
+  }
+  if (cat.includes('floor') || cat.includes('tile') || cat.includes('marble') || cat.includes('granite') || cat.includes('spc') || cat.includes('vinyl') || cat.includes('skirting')) {
+    return 'Flooring';
+  }
+  if (cat.includes('curtain') || cat.includes('blind') || cat.includes('rug') || cat.includes('carpet') || cat.includes('upholstery') || cat.includes('cushion') || cat.includes('bedding') || cat.includes('decor')) {
+    return 'Soft Furnishing';
+  }
+  if (cat.includes('appliance') || cat.includes('tv') || cat.includes('ac') || cat.includes('air conditioner') || cat.includes('refrigerator') || cat.includes('washing') || cat.includes('dishwasher') || cat.includes('purifier') || cat.includes('speaker')) {
+    return 'Appliances & Smart Home';
+  }
+  if (cat.includes('bath') || cat.includes('vanity') || cat.includes('shower') || cat.includes('basin') || cat.includes('faucet')) {
+    return 'Bathroom & Vanity';
+  }
+  if (cat.includes('door') || cat.includes('hinge') || cat.includes('lock') || cat.includes('handle') || cat.includes('hardware')) {
+    return 'Doors & Hardware';
+  }
+  if (cat.includes('furniture') || cat.includes('sofa') || cat.includes('bed') || cat.includes('wardrobe') || cat.includes('table') || cat.includes('chair') || cat.includes('desk') || cat.includes('living') || cat.includes('dining') || cat.includes('pooja') || cat.includes('foyer')) {
+    return 'Furniture';
+  }
+  return 'General / Custom';
+}

@@ -1,0 +1,37 @@
+# Nginx reverse proxy configuration for Hostinger VPS (Ubuntu/Debian)
+# Copy to: /etc/nginx/sites-available/buildtrack
+# Enable:  sudo ln -s /etc/nginx/sites-available/buildtrack /etc/nginx/sites-enabled/
+# SSL:     sudo certbot --nginx -d erp.yourdomain.com
+
+server {
+    listen 80;
+    server_name erp.yourdomain.com;
+
+    client_max_body_size 25M;
+
+    # Backend NestJS API & OpenAPI Docs
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Frontend Next.js App
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}

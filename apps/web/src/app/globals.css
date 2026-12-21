@@ -1,0 +1,277 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --bg-app: #f1f5f9;
+  --bg-page: #f8fafc;
+  --bg-sidebar: #020617;
+  --bg-header: #ffffff;
+  --bg-card: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-muted: #f1f5f9;
+  --bg-hover: #f8fafc;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+
+  --border-subtle: #f1f5f9;
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+  --input-text: #0f172a;
+  --input-placeholder: #94a3b8;
+
+  --table-header-bg: #f8fafc;
+  --table-header-text: #475569;
+  --table-row-hover: #f8fafc;
+  --table-border: #e2e8f0;
+
+  --accent-primary: #f59e0b;
+  --accent-primary-hover: #d97706;
+  --accent-primary-fg: #020617;
+
+  --success-bg: #ecfdf5;
+  --success-text: #047857;
+  --success-border: #a7f3d0;
+  --warning-bg: #fffbeb;
+  --warning-text: #b45309;
+  --warning-border: #fde68a;
+  --error-bg: #fef2f2;
+  --error-text: #b91c1c;
+  --error-border: #fecaca;
+  --info-bg: #eff6ff;
+  --info-text: #1d4ed8;
+  --info-border: #bfdbfe;
+
+  --chart-1: #f59e0b;
+  --chart-2: #0ea5e9;
+  --chart-3: #10b981;
+  --chart-4: #8b5cf6;
+  --chart-5: #ef4444;
+  --chart-grid: #e2e8f0;
+  --chart-text: #475569;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-app: #0b1120;
+  --bg-page: #0f172a;
+  --bg-sidebar: #090e1a;
+  --bg-header: #111827;
+  --bg-card: #151f32;
+  --bg-surface: #182235;
+  --bg-elevated: #1b273d;
+  --bg-muted: #1e293b;
+  --bg-hover: #243247;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-inverse: #0f172a;
+
+  --border-subtle: #1e293b;
+  --border-default: #273549;
+  --border-strong: #3b4c66;
+
+  --input-bg: #0f172a;
+  --input-border: #334155;
+  --input-text: #f1f5f9;
+  --input-placeholder: #64748b;
+
+  --table-header-bg: #1e293b;
+  --table-header-text: #cbd5e1;
+  --table-row-hover: #1d293f;
+  --table-border: #273549;
+
+  --accent-primary: #f59e0b;
+  --accent-primary-hover: #fbbf24;
+  --accent-primary-fg: #020617;
+
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-text: #6ee7b7;
+  --success-border: rgba(52, 211, 153, 0.34);
+  --warning-bg: rgba(245, 158, 11, 0.15);
+  --warning-text: #fcd34d;
+  --warning-border: rgba(251, 191, 36, 0.34);
+  --error-bg: rgba(239, 68, 68, 0.15);
+  --error-text: #fca5a5;
+  --error-border: rgba(248, 113, 113, 0.36);
+  --info-bg: rgba(59, 130, 246, 0.15);
+  --info-text: #93c5fd;
+  --info-border: rgba(96, 165, 250, 0.34);
+
+  --chart-1: #fbbf24;
+  --chart-2: #38bdf8;
+  --chart-3: #34d399;
+  --chart-4: #a78bfa;
+  --chart-5: #f87171;
+  --chart-grid: #273549;
+  --chart-text: #94a3b8;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Native form controls in dark mode (scoped outside physical A4 print sheets) */
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(.print-sheet *),
+html.dark select:not(.print-sheet *),
+html.dark textarea:not(.print-sheet *) {
+  background-color: var(--input-bg);
+  color: var(--input-text);
+  border-color: var(--input-border);
+}
+
+html.dark input:not(.print-sheet *)::placeholder,
+html.dark textarea:not(.print-sheet *)::placeholder {
+  color: var(--input-placeholder);
+}
+
+html.dark option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* Centralized dark-theme token adaptation for shared ERP surfaces, tables, inputs, and status badges.
+   Explicitly excludes .print-sheet and [data-theme-lock="light"] so A4 printouts, company logos, and uploaded images stay true to paper/original color. */
+@layer utilities {
+  html.dark :is(.bg-white, .bg-white\/80, .bg-white\/90):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    background-color: var(--bg-card);
+  }
+  html.dark :is(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/70, .bg-slate-50\/90):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    background-color: var(--bg-elevated);
+  }
+  html.dark :is(.bg-slate-100):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    background-color: var(--bg-muted);
+  }
+  html.dark :is(.bg-slate-200):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    background-color: #273549;
+  }
+
+  /* Primary dark CTA buttons/links keep clear contrast against dark cards */
+  html.dark :is(button.bg-slate-950, a.bg-slate-950):not(.print-sheet):not(.print-sheet *) {
+    background-color: #29384f;
+    border: 1px solid #475569;
+    color: #f8fafc;
+  }
+  html.dark :is(button.bg-slate-950, a.bg-slate-950):not(.print-sheet):not(.print-sheet *):hover {
+    background-color: #364966;
+  }
+
+  /* Hover state adaptations */
+  html.dark :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-slate-200, .hover\:bg-white):not(.print-sheet):not(.print-sheet *):hover {
+    background-color: var(--bg-hover);
+  }
+
+  /* Dark structural headers & code badges keep subtle border contrast on dark cards */
+  html.dark :is(div.bg-slate-950, thead.bg-slate-950, thead.bg-slate-900, tr.bg-slate-950, span.bg-slate-900):not(.print-sheet):not(.print-sheet *) {
+    background-color: #0f172a;
+    border-color: var(--border-strong);
+  }
+
+  /* Borders & dividers */
+  html.dark :is(.border-slate-100):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    border-color: var(--border-subtle);
+  }
+  html.dark :is(.border-slate-200):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    border-color: var(--border-default);
+  }
+  html.dark :is(.border-slate-300, .border-slate-400):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    border-color: var(--border-strong);
+  }
+  html.dark :is(.divide-slate-100 > :not([hidden]) ~ :not([hidden])) {
+    border-color: var(--border-subtle);
+  }
+  html.dark :is(.divide-slate-200 > :not([hidden]) ~ :not([hidden])) {
+    border-color: var(--border-default);
+  }
+
+  /* Text tokens (preserving dark ink on bright accent pills/buttons like bg-amber-500) */
+  html.dark :is(.text-slate-950, .text-slate-900):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-500 *):not(.bg-amber-400 *) {
+    color: var(--text-primary);
+  }
+  html.dark :is(.text-slate-800, .text-slate-700, .text-slate-600):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *):not(.bg-amber-500):not(.bg-amber-400):not(.bg-amber-500 *):not(.bg-amber-400 *) {
+    color: var(--text-secondary);
+  }
+  html.dark :is(.text-slate-500):not(.print-sheet):not(.print-sheet *):not([data-theme-lock='light']):not([data-theme-lock='light'] *) {
+    color: var(--text-muted);
+  }
+
+  /* Semantic alerts & status badges */
+  html.dark :is(.bg-red-50, .bg-red-50\/50, .bg-red-100):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--error-bg);
+  }
+  html.dark :is(.border-red-200, .border-red-300):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--error-border);
+  }
+  html.dark :is(.text-red-600, .text-red-700, .text-red-800):not(.print-sheet):not(.print-sheet *):not(.bg-red-600):not(.bg-red-700) {
+    color: var(--error-text);
+  }
+
+  html.dark :is(.bg-emerald-50, .bg-emerald-50\/70, .bg-emerald-50\/90, .bg-emerald-100, .bg-emerald-100\/80, .bg-emerald-200):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--success-bg);
+  }
+  html.dark :is(.border-emerald-200, .border-emerald-300):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--success-border);
+  }
+  html.dark :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900):not(.print-sheet):not(.print-sheet *):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-emerald-500) {
+    color: var(--success-text);
+  }
+
+  html.dark :is(.bg-amber-50, .bg-amber-50\/40, .bg-amber-50\/50, .bg-amber-50\/60, .bg-amber-50\/70, .bg-amber-50\/80, .bg-amber-50\/90, .bg-amber-100, .bg-amber-100\/80, .bg-amber-200):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--warning-bg);
+  }
+  html.dark :is(.border-amber-200, .border-amber-200\/80, .border-amber-300):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--warning-border);
+  }
+  html.dark :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950):not(.print-sheet):not(.print-sheet *):not(.bg-amber-500):not(.bg-amber-400) {
+    color: var(--warning-text);
+  }
+
+  html.dark :is(.bg-blue-50, .bg-blue-50\/40, .bg-blue-50\/70, .bg-blue-100, .bg-indigo-50, .bg-indigo-50\/40, .bg-indigo-50\/60, .bg-indigo-50\/70, .bg-indigo-100):not(.print-sheet):not(.print-sheet *) {
+    background-color: var(--info-bg);
+  }
+  html.dark :is(.border-blue-100, .border-blue-200, .border-blue-300, .border-indigo-100, .border-indigo-200):not(.print-sheet):not(.print-sheet *) {
+    border-color: var(--info-border);
+  }
+  html.dark :is(.text-blue-600, .text-blue-700, .text-blue-800):not(.print-sheet):not(.print-sheet *):not(.bg-blue-600):not(.bg-blue-700) {
+    color: var(--info-text);
+  }
+  html.dark :is(.text-indigo-700, .text-indigo-800, .text-indigo-950):not(.print-sheet):not(.print-sheet *):not(.bg-indigo-600) {
+    color: #a5b4fc;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  html.dark,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    color-scheme: light !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
