@@ -1,5 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module, OnModuleInit } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { PrismaModule } from './prisma/prisma.module';
+import { PrismaService } from './prisma/prisma.service';
 import { AuditModule } from './common/audit/audit.module';
 import { QueueModule } from './common/queue/queue.module';
 import { StorageModule } from './common/storage/storage.module';
@@ -52,4 +54,39 @@ import { HealthModule } from './modules/health/health.module';
     HealthModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  private readonly logger = new Logger(AppModule.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async onModuleInit() {
+    const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.SUPER_ADMIN_PASSWORD?.trim();
+    if (!email || !password) return;
+
+    try {
+      const passwordHash = await bcrypt.hash(password, 10);
+      await this.prisma.user.upsert({
+        where: { email },
+        update: {
+          passwordHash,
+          isSuperAdmin: true,
+          isActive: true,
+          mustChangePassword: false,
+        },
+        create: {
+          email,
+          fullName: 'BuildTrack Platform Admin',
+          passwordHash,
+          isSuperAdmin: true,
+          isActive: true,
+        },
+      });
+      this.logger.log(`Synced Super Admin account from environment (${email})`);
+    } catch (err) {
+      this.logger.warn(
+        `Skipped Super Admin environment sync: ${err instanceof Error ? err.message : 'unknown error'}`,
+      );
+    }
+  }
+}
