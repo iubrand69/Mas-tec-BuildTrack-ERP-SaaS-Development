@@ -20,6 +20,7 @@ import { SiteMaterialsModule } from './modules/site-materials/site-materials.mod
 import { CalculatorModule } from './modules/calculator/calculator.module';
 import { MaterialSpecsModule } from './modules/material-specs/material-specs.module';
 import { InteriorModule } from './modules/interior/interior.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { InteriorModule } from './modules/interior/interior.module';
     CalculatorModule,
     MaterialSpecsModule,
     InteriorModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
