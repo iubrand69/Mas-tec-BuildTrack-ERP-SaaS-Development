@@ -1,0 +1,26 @@
+# MasTec Construction & Developers — BuildTrack ERP
+
+> Multi-tenant Construction Management ERP SaaS for New Construction, Renovation Services, and Handyman Services.
+
+MasTec BuildTrack ERP (`https://mastec.store`) unifies project management, site financials, site-wise material tracking, construction material & BOQ calculation, client material specifications, interior design product selection, estimation & quotations, labour & daily wages, procurement, and double-entry GST accounting.
+
+## Key Pages
+
+- [Executive Dashboard](https://mastec.store/): Live company-wide projects, cash-in-hand, receivables, payables, and active workforce overview.
+- [Projects & Sites](https://mastec.store/projects): Construction projects, site stores, progress tracking, and quick actions.
+- [Estimation & Quotations](https://mastec.store/quotations): Unified quotation engine for Handyman, New Construction, Renovation, and Turnkey Per Sq.Ft. packages.
+- [Material Calculator & BOQ](https://mastec.store/calculator): Dynamic calculators for Wall (with opening deductions), Blockwork, Concrete, Plaster, Flooring, Painting, Steel, Slab, and BOQ export.
+- [Client Material Specs](https://mastec.store/material-specs): 12-stage foundation-to-finishing construction material selection and client PDF schedule builder.
+- [Interior Product Selection](https://mastec.store/interior-specs): Room-wise interior design product selection, comparison, mood boards, and client approval.
+- [Site Financials](https://mastec.store/site-financials): Site-wise quotation value, receipts, expenses, remaining budget, and profit tracking.
+- [Site Materials](https://mastec.store/site-materials): Site-wise material purchases, GRN receiving, issues, consumption, returns, and wastage tracking.
+- [Renovation Projects](https://mastec.store/renovation): Room-wise renovation scopes, billing, and material tracking.
+- [Handyman & Services](https://mastec.store/services): Service bookings, technician assignments, earnings, and GST invoicing.
+- [Customers & Client Registry](https://mastec.store/customers): Centralized customer master synced across quotations, projects, and service jobs.
+- [Accounting & Ledgers](https://mastec.store/accounting): Double-entry GST journals, chart of accounts, and trial balance.
+
+## Contact
+
+- Company: Mas-Tec Construction & Developers
+- Email: mastec.bkl@gmail.com
+- Phone: +91 93110 04411

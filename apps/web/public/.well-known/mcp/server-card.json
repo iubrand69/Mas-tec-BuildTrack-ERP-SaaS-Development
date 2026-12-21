@@ -1,0 +1,27 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card/v1.json",
+  "name": "mastec-buildtrack-erp",
+  "displayName": "MasTec BuildTrack ERP",
+  "version": "1.0.0",
+  "description": "Multi-tenant Construction Management ERP SaaS for Projects, Estimation & Quotations, BOQ Material Calculator, Client Material Specs, Interior Design Selection, and Double-Entry GST Accounting.",
+  "endpoint": "https://mastec.store/api/v1",
+  "homepage": "https://mastec.store",
+  "capabilities": {
+    "tools": true,
+    "resources": false,
+    "prompts": false
+  },
+  "authentication": {
+    "type": "bearer"
+  },
+  "tools": [
+    {
+      "name": "get_erp_overview",
+      "description": "Get an overview of MasTec BuildTrack ERP modules and the active page."
+    },
+    {
+      "name": "navigate_erp_module",
+      "description": "Navigate to a specific BuildTrack ERP module such as projects, quotations, calculator, material-specs, interior-specs, site-financials, or accounting."
+    }
+  ]
+}

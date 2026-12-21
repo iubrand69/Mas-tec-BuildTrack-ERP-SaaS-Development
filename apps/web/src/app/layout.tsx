@@ -3,6 +3,7 @@ import './globals.css';
 import { ThemeProvider } from '@/components/ThemeContext';
 import { AuthProvider } from '@/components/AuthContext';
 import { AppShell } from '@/components/AppShell';
+import { WebMcpProvider } from '@/components/WebMcpProvider';
 
 export const metadata: Metadata = {
   title: 'MasTec — Construction Management ERP',
@@ -25,6 +26,7 @@ export default function RootLayout({
       <body spellCheck={true} className="min-h-screen antialiased">
         <ThemeProvider>
           <AuthProvider>
+            <WebMcpProvider />
             <AppShell>{children}</AppShell>
           </AuthProvider>
         </ThemeProvider>
