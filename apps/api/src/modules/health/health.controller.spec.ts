@@ -9,7 +9,8 @@ describe('HealthController & Production Security', () => {
 
     const mockPrisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
-      user: { count: jest.fn().mockResolvedValue(0) },
+      user: { findFirst: jest.fn().mockResolvedValue(null) },
+      interiorProject: { count: jest.fn().mockResolvedValue(0) },
     } as any;
 
     const controller = new HealthController(mockPrisma);

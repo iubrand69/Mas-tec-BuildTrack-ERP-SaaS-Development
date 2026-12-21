@@ -25,7 +25,8 @@ export class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
       database = 'up';
       try {
-        await this.prisma.user.count();
+        await this.prisma.user.findFirst({ select: { id: true, themePreference: true } });
+        await this.prisma.interiorProject.count();
         schema = 'ready';
       } catch {
         schema = 'missing_tables';
