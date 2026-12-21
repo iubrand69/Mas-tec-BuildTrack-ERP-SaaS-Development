@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Building2, HardHat, Lock, Mail, UserPlus } from 'lucide-react';
+import { Building2, Eye, EyeOff, HardHat, Lock, Mail, UserPlus } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { ThemeSelector } from './ThemeContext';
 
@@ -14,6 +14,7 @@ export function AuthScreen() {
   // Login state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Register Company state
   const [companyName, setCompanyName] = useState('');
@@ -23,6 +24,7 @@ export function AuthScreen() {
   const [adminFullName, setAdminFullName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,13 +194,22 @@ export function AuthScreen() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-amber-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-10 text-sm focus:border-amber-500 focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-slate-600 focus:outline-none"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 
@@ -308,15 +319,26 @@ export function AuthScreen() {
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Password (min 6 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={adminPassword}
-                  onChange={(e) => setAdminPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
+                <div className="relative">
+                  <input
+                    type={showAdminPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAdminPassword((prev) => !prev)}
+                    aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                    title={showAdminPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-2 rounded p-1 text-slate-400 hover:text-slate-600 focus:outline-none"
+                  >
+                    {showAdminPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
