@@ -1,58 +1,76 @@
 import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_PORT = Number(process.env.PORT || 3000);
 const API_PORT = Number(process.env.INTERNAL_API_PORT || 4000);
-const WEB_PORT = Number(process.env.INTERNAL_WEB_PORT || 3001);
 
-function runMigrationsIfConfigured() {
+process.env.API_INTERNAL_URL = `http://127.0.0.1:${API_PORT}`;
+
+const webDir = path.join(__dirname, 'apps', 'web');
+const webRequire = createRequire(path.join(webDir, 'package.json'));
+const apiRequire = createRequire(path.join(__dirname, 'apps', 'api', 'package.json'));
+const next = webRequire('next');
+
+const nextApp = next({
+  dev: false,
+  dir: webDir,
+  hostname: '127.0.0.1',
+  port: PUBLIC_PORT,
+});
+const handleNext = nextApp.getRequestHandler();
+
+let apiChild = null;
+let apiLastError = null;
+
+function runMigrationsAndStartApi() {
   const dbUrl = process.env.DATABASE_URL?.trim();
-  if (!dbUrl || dbUrl.includes('db-host.example.com')) {
+  if (dbUrl && !dbUrl.includes('db-host.example.com')) {
+    console.log('[BuildTrack] Running Prisma production migrations...');
+    const prismaCli = apiRequire.resolve('prisma/build/index.js');
+    const res = spawnSync(
+      process.execPath,
+      [
+        prismaCli,
+        'migrate',
+        'deploy',
+        '--schema=apps/api/prisma/schema.prisma',
+      ],
+      { cwd: __dirname, stdio: 'inherit' },
+    );
+    if (res.status !== 0) {
+      console.error(`[BuildTrack] prisma migrate deploy exited with code ${res.status}`);
+    }
+  } else {
     console.warn('[BuildTrack] Skipping prisma migrate deploy: DATABASE_URL is not configured.');
-    return;
   }
-  console.log('[BuildTrack] Running Prisma production migrations...');
-  const res = spawnSync(
-    'npx',
-    ['prisma', 'migrate', 'deploy', '--schema=apps/api/prisma/schema.prisma'],
-    { cwd: __dirname, stdio: 'inherit', shell: process.platform === 'win32' },
-  );
-  if (res.status !== 0) {
-    console.error(`[BuildTrack] prisma migrate deploy exited with code ${res.status}`);
-  }
+
+  console.log(`[BuildTrack] Starting NestJS API on 127.0.0.1:${API_PORT}...`);
+  apiChild = spawn(process.execPath, ['apps/api/dist/src/main.js'], {
+    cwd: __dirname,
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      HOST: '127.0.0.1',
+      PORT: String(API_PORT),
+    },
+  });
+
+  apiChild.on('exit', (code, signal) => {
+    apiLastError = `API process exited (code=${code}, signal=${signal})`;
+    console.error(`[BuildTrack] ${apiLastError}`);
+  });
 }
 
-runMigrationsIfConfigured();
-
-const apiChild = spawn(process.execPath, ['apps/api/dist/src/main.js'], {
-  cwd: __dirname,
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    HOST: '127.0.0.1',
-    PORT: String(API_PORT),
-  },
-});
-
-const nextBin = path.join(__dirname, 'node_modules', 'next', 'dist', 'bin', 'next');
-const webChild = spawn(process.execPath, [nextBin, 'start', '-H', '127.0.0.1', '-p', String(WEB_PORT)], {
-  cwd: path.join(__dirname, 'apps', 'web'),
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    API_INTERNAL_URL: `http://127.0.0.1:${API_PORT}`,
-  },
-});
-
-function proxyRequest(req, res, targetPort) {
-  const headers = { ...req.headers, host: `127.0.0.1:${targetPort}` };
+function proxyToApi(req, res) {
+  const headers = { ...req.headers, host: `127.0.0.1:${API_PORT}` };
   const proxyReq = http.request(
     {
       hostname: '127.0.0.1',
-      port: targetPort,
+      port: API_PORT,
       path: req.url,
       method: req.method,
       headers,
@@ -70,8 +88,8 @@ function proxyRequest(req, res, targetPort) {
     res.end(
       JSON.stringify({
         statusCode: 502,
-        message: 'Upstream service is starting or unavailable',
-        detail: err.code || 'BAD_GATEWAY',
+        message: 'API service is starting or unavailable. Check DATABASE_URL and JWT_SECRET.',
+        detail: apiLastError || err.code || 'BAD_GATEWAY',
       }),
     );
   });
@@ -79,26 +97,37 @@ function proxyRequest(req, res, targetPort) {
   req.pipe(proxyReq, { end: true });
 }
 
-const server = http.createServer((req, res) => {
-  const url = req.url || '/';
-  if (url === '/health' || url.startsWith('/api/v1') || url.startsWith('/api/docs')) {
-    return proxyRequest(req, res, API_PORT);
+async function start() {
+  await nextApp.prepare();
+  console.log('[BuildTrack] Next.js production app prepared.');
+
+  const server = http.createServer((req, res) => {
+    const url = req.url || '/';
+    if (url === '/health' || url.startsWith('/api/v1') || url.startsWith('/api/docs')) {
+      return proxyToApi(req, res);
+    }
+    return handleNext(req, res);
+  });
+
+  server.listen(PUBLIC_PORT, '0.0.0.0', () => {
+    console.log(`[BuildTrack] Unified server listening on http://0.0.0.0:${PUBLIC_PORT}`);
+    setImmediate(runMigrationsAndStartApi);
+  });
+
+  function shutdown(signal) {
+    console.log(`[BuildTrack] Received ${signal}, shutting down...`);
+    server.close();
+    if (apiChild && !apiChild.killed) {
+      apiChild.kill(signal);
+    }
+    process.exit(0);
   }
-  return proxyRequest(req, res, WEB_PORT);
-});
 
-server.listen(PUBLIC_PORT, '0.0.0.0', () => {
-  console.log(`[BuildTrack] Unified server listening on http://0.0.0.0:${PUBLIC_PORT}`);
-  console.log(`[BuildTrack] Routing /api/* & /health -> 127.0.0.1:${API_PORT}, /* -> 127.0.0.1:${WEB_PORT}`);
-});
-
-function shutdown(signal) {
-  console.log(`[BuildTrack] Received ${signal}, shutting down...`);
-  server.close();
-  apiChild.kill(signal);
-  webChild.kill(signal);
-  process.exit(0);
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+start().catch((err) => {
+  console.error('[BuildTrack] Fatal startup error:', err);
+  process.exit(1);
+});
