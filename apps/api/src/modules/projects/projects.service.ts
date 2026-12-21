@@ -1,7 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { IndustryType, ProjectStatus } from '@prisma/client';
@@ -10,14 +12,39 @@ import { AuditService } from '../../common/audit/audit.service';
 
 @Injectable()
 export class ProjectsService {
+  private readonly logger = new Logger(ProjectsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
 
+  private async safeDashboardQuery<T>(
+    label: string,
+    fallback: T,
+    warnings: string[],
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await fn();
+    } catch (err: any) {
+      const code = err?.code ? `${err.code}: ` : '';
+      this.logger.error(
+        `[Dashboard:${label}] ${code}${err?.message || String(err)}`,
+        err?.stack,
+      );
+      warnings.push(`${label} (${err?.code || 'QUERY_ERROR'})`);
+      return fallback;
+    }
+  }
+
   async getDashboardSummary(companyId: string) {
+    if (!companyId) {
+      throw new ForbiddenException('Tenant company context is required');
+    }
     const todayStr = new Date().toISOString().slice(0, 10);
     const todayDate = new Date(`${todayStr}T00:00:00.000Z`);
+    const warnings: string[] = [];
 
     const [
       projectsRaw,
@@ -26,148 +53,188 @@ export class ProjectsService {
       todayAttendanceCount,
       pendingPrsRaw,
       openPosRaw,
+    ] = await Promise.all([
+      this.safeDashboardQuery('projects', [], warnings, () =>
+        this.prisma.project.findMany({
+          where: { companyId },
+          include: {
+            customer: { select: { id: true, name: true, phone: true } },
+            sites: {
+              include: {
+                warehouse: { select: { id: true, code: true, name: true } },
+                siteManager: { select: { id: true, fullName: true } },
+              },
+              orderBy: { createdAt: 'asc' },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ),
+      this.safeDashboardQuery('sites', 0, warnings, () =>
+        this.prisma.site.count({ where: { companyId, isActive: true } }),
+      ),
+      this.safeDashboardQuery('labourCount', 0, warnings, () =>
+        this.prisma.labourWorker.count({ where: { companyId, isActive: true } }),
+      ),
+      this.safeDashboardQuery('todayAttendance', 0, warnings, () =>
+        this.prisma.labourAttendance.count({
+          where: { companyId, attendanceDate: todayDate, status: { not: 'ABSENT' } },
+        }),
+      ),
+      this.safeDashboardQuery('pendingPRs', [], warnings, () =>
+        this.prisma.purchaseRequisition.findMany({
+          where: { companyId, status: { in: ['DRAFT', 'SUBMITTED', 'APPROVED'] } },
+          include: {
+            project: { select: { code: true, name: true } },
+            site: { select: { code: true, name: true } },
+            items: { select: { id: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ),
+      this.safeDashboardQuery('openPOs', [], warnings, () =>
+        this.prisma.purchaseOrder.findMany({
+          where: { companyId, status: { in: ['DRAFT', 'APPROVED', 'PARTIALLY_RECEIVED'] } },
+          include: {
+            supplier: { select: { name: true, code: true } },
+            project: { select: { code: true, name: true } },
+            site: { select: { code: true, name: true } },
+          },
+          orderBy: { orderDate: 'desc' },
+        }),
+      ),
+    ]);
+
+    const [
       warehouses,
       balances,
       recentJournals,
       customersRaw,
       openServiceBookingsRaw,
+    ] = await Promise.all([
+      this.safeDashboardQuery('warehouses', 0, warnings, () =>
+        this.prisma.warehouse.count({ where: { companyId, isActive: true } }),
+      ),
+      this.safeDashboardQuery('inventoryBalances', [], warnings, () =>
+        this.prisma.inventoryBalance.findMany({
+          where: { companyId },
+          include: {
+            material: true,
+            warehouse: { select: { id: true, code: true, name: true, type: true, siteId: true } },
+          },
+        }),
+      ),
+      this.safeDashboardQuery('recentJournals', [], warnings, () =>
+        this.prisma.journalEntry.findMany({
+          where: { companyId },
+          orderBy: { createdAt: 'desc' },
+          take: 5,
+        }),
+      ),
+      this.safeDashboardQuery('customers', [], warnings, () =>
+        this.prisma.customer.findMany({
+          where: { companyId, isActive: true },
+          select: { id: true, code: true, name: true, customerType: true, phone: true, city: true },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ),
+      this.safeDashboardQuery('serviceBookings', [], warnings, () =>
+        this.prisma.serviceBooking.findMany({
+          where: { companyId, status: { in: ['BOOKED', 'ASSIGNED', 'IN_PROGRESS'] } },
+          include: {
+            customer: { select: { name: true, phone: true } },
+            technician: { select: { fullName: true, code: true } },
+          },
+          orderBy: { scheduledAt: 'asc' },
+        }),
+      ),
+    ]);
+
+    const [
       activeAmcsRaw,
       activeWarrantiesRaw,
       serviceInvoices,
       activeWorkersRaw,
       cashBankLines,
     ] = await Promise.all([
-      this.prisma.project.findMany({
-        where: { companyId },
-        include: {
-          customer: { select: { id: true, name: true, phone: true } },
-          sites: {
-            include: {
-              warehouse: { select: { id: true, code: true, name: true } },
-              siteManager: { select: { id: true, fullName: true } },
-            },
-            orderBy: { createdAt: 'asc' },
+      this.safeDashboardQuery('amcContracts', [], warnings, () =>
+        this.prisma.amcContract.findMany({
+          where: { companyId, status: 'ACTIVE' },
+          include: { customer: { select: { name: true } } },
+          orderBy: { endDate: 'asc' },
+        }),
+      ),
+      this.safeDashboardQuery('warrantyRecords', [], warnings, () =>
+        this.prisma.warrantyRecord.findMany({
+          where: { companyId, status: 'ACTIVE' },
+          include: { customer: { select: { name: true } } },
+          orderBy: { endDate: 'asc' },
+        }),
+      ),
+      this.safeDashboardQuery('serviceInvoices', [], warnings, () =>
+        this.prisma.serviceInvoice.findMany({
+          where: { companyId, status: { not: 'CANCELLED' } },
+          include: {
+            customer: { select: { name: true, phone: true } },
+            booking: { select: { bookingNumber: true, title: true } },
+            amcContract: { select: { contractNumber: true, title: true } },
+            project: { select: { code: true, name: true } },
           },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.site.count({ where: { companyId, isActive: true } }),
-      this.prisma.labourWorker.count({ where: { companyId, isActive: true } }),
-      this.prisma.labourAttendance.count({
-        where: { companyId, attendanceDate: todayDate, status: { not: 'ABSENT' } },
-      }),
-      this.prisma.purchaseRequisition.findMany({
-        where: { companyId, status: { in: ['DRAFT', 'SUBMITTED', 'APPROVED'] } },
-        include: {
-          project: { select: { code: true, name: true } },
-          site: { select: { code: true, name: true } },
-          items: { select: { id: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.purchaseOrder.findMany({
-        where: { companyId, status: { in: ['DRAFT', 'APPROVED', 'PARTIALLY_RECEIVED'] } },
-        include: {
-          supplier: { select: { name: true, code: true } },
-          project: { select: { code: true, name: true } },
-          site: { select: { code: true, name: true } },
-        },
-        orderBy: { orderDate: 'desc' },
-      }),
-      this.prisma.warehouse.count({ where: { companyId, isActive: true } }),
-      this.prisma.inventoryBalance.findMany({
-        where: { companyId },
-        include: {
-          material: true,
-          warehouse: { select: { id: true, code: true, name: true, type: true, siteId: true } },
-        },
-      }),
-      this.prisma.journalEntry.findMany({
-        where: { companyId },
-        orderBy: { createdAt: 'desc' },
-        take: 5,
-      }),
-      this.prisma.customer.findMany({
-        where: { companyId, isActive: true },
-        select: { id: true, code: true, name: true, customerType: true, phone: true, city: true },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.serviceBooking.findMany({
-        where: { companyId, status: { in: ['BOOKED', 'ASSIGNED', 'IN_PROGRESS'] } },
-        include: {
-          customer: { select: { name: true, phone: true } },
-          technician: { select: { fullName: true, code: true } },
-        },
-        orderBy: { scheduledAt: 'asc' },
-      }),
-      this.prisma.amcContract.findMany({
-        where: { companyId, status: 'ACTIVE' },
-        include: { customer: { select: { name: true } } },
-        orderBy: { endDate: 'asc' },
-      }),
-      this.prisma.warrantyRecord.findMany({
-        where: { companyId, status: 'ACTIVE' },
-        include: { customer: { select: { name: true } } },
-        orderBy: { endDate: 'asc' },
-      }),
-      this.prisma.serviceInvoice.findMany({
-        where: { companyId, status: { not: 'CANCELLED' } },
-        include: {
-          customer: { select: { name: true, phone: true } },
-          booking: { select: { bookingNumber: true, title: true } },
-          amcContract: { select: { contractNumber: true, title: true } },
-          project: { select: { code: true, name: true } },
-        },
-        orderBy: { invoiceDate: 'desc' },
-      }),
-      this.prisma.labourWorker.findMany({
-        where: { companyId, isActive: true },
-        include: {
-          contractor: { select: { id: true, name: true } },
-          attendances: {
-            include: {
-              project: { select: { id: true, code: true, name: true } },
-              site: { select: { id: true, code: true, name: true, city: true } },
+          orderBy: { invoiceDate: 'desc' },
+        }),
+      ),
+      this.safeDashboardQuery('activeWorkers', [], warnings, () =>
+        this.prisma.labourWorker.findMany({
+          where: { companyId, isActive: true },
+          include: {
+            contractor: { select: { id: true, name: true } },
+            attendances: {
+              include: {
+                project: { select: { id: true, code: true, name: true } },
+                site: { select: { id: true, code: true, name: true, city: true } },
+              },
+              orderBy: [{ attendanceDate: 'desc' }, { createdAt: 'desc' }],
+              take: 10,
             },
-            orderBy: [{ attendanceDate: 'desc' }, { createdAt: 'desc' }],
-            take: 10,
-          },
-          measurements: {
-            include: {
-              project: { select: { id: true, code: true, name: true } },
-              site: { select: { id: true, code: true, name: true, city: true } },
-            },
-            orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
-            take: 3,
-          },
-        },
-        orderBy: { fullName: 'asc' },
-      }),
-      this.prisma.journalLine.findMany({
-        where: {
-          journalEntry: { companyId },
-          account: { code: { in: ['1001', '1002'] } },
-        },
-        include: {
-          account: { select: { code: true, name: true } },
-          project: { select: { id: true, code: true, name: true } },
-          site: { select: { id: true, code: true, name: true } },
-          journalEntry: {
-            select: {
-              id: true,
-              entryNumber: true,
-              entryDate: true,
-              sourceType: true,
-              narration: true,
-              projectId: true,
-              siteId: true,
-              project: { select: { id: true, code: true, name: true } },
-              site: { select: { id: true, code: true, name: true } },
+            measurements: {
+              include: {
+                project: { select: { id: true, code: true, name: true } },
+                site: { select: { id: true, code: true, name: true, city: true } },
+              },
+              orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
+              take: 3,
             },
           },
-        },
-        orderBy: { journalEntry: { createdAt: 'desc' } },
-      }),
+          orderBy: { fullName: 'asc' },
+        }),
+      ),
+      this.safeDashboardQuery('cashBankLines', [], warnings, () =>
+        this.prisma.journalLine.findMany({
+          where: {
+            journalEntry: { companyId },
+            account: { code: { in: ['1001', '1002'] } },
+          },
+          include: {
+            account: { select: { code: true, name: true } },
+            project: { select: { id: true, code: true, name: true } },
+            site: { select: { id: true, code: true, name: true } },
+            journalEntry: {
+              select: {
+                id: true,
+                entryNumber: true,
+                entryDate: true,
+                sourceType: true,
+                narration: true,
+                projectId: true,
+                siteId: true,
+                project: { select: { id: true, code: true, name: true } },
+                site: { select: { id: true, code: true, name: true } },
+              },
+            },
+          },
+          orderBy: { journalEntry: { createdAt: 'desc' } },
+        }),
+      ),
     ]);
 
     const projectCount = projectsRaw.length;
@@ -448,6 +515,7 @@ export class ProjectsService {
     };
 
     return {
+      warnings,
       projectCount,
       renovationProjectCount,
       siteCount,
