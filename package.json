@@ -2,6 +2,7 @@
   "name": "buildtrack-erp",
   "version": "1.0.0",
   "private": true,
+  "main": "server.mjs",
   "description": "BuildTrack ERP - Multi-Tenant Construction Management ERP SaaS (Phase 1-3 Production Foundation)",
   "engines": {
     "node": ">=22.0.0"
@@ -22,6 +23,7 @@
     "dev:web": "npm --workspace @buildtrack/web run dev",
     "build": "npm --workspace @buildtrack/shared run build && npm --workspace @buildtrack/api run build && npm --workspace @buildtrack/web run build",
     "build:prod": "npm run prisma:generate && npm run build",
+    "start": "node server.mjs",
     "start:api": "npm --workspace @buildtrack/api run start",
     "start:web": "npm --workspace @buildtrack/web run start",
     "test": "npm --workspace @buildtrack/api run test && npm --workspace @buildtrack/api run test:e2e",
