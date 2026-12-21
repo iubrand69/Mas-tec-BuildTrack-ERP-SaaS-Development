@@ -99,8 +99,8 @@ export function AuthScreen() {
 
   const fillSuperAdmin = () => {
     setMode('login');
-    setEmail('superadmin@buildtrack.erp');
-    setPassword('BuildTrack@2026');
+    setEmail('inam.111@gmail.com');
+    setPassword('');
     setError(null);
   };
 

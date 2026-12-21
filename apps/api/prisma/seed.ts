@@ -48,11 +48,11 @@ async function main() {
   });
 
   // 2. Seed Platform Super-Admin
-  const superAdminEmail = 'superadmin@buildtrack.erp';
+  const superAdminEmail = process.env.SUPER_ADMIN_EMAIL || 'inam.111@gmail.com';
   const superPass = await bcrypt.hash('BuildTrack@2026', 10);
   await prisma.user.upsert({
     where: { email: superAdminEmail },
-    update: {},
+    update: { isSuperAdmin: true },
     create: {
       email: superAdminEmail,
       fullName: 'BuildTrack Platform Admin',
@@ -382,7 +382,7 @@ async function main() {
   }
 
   console.log('[Seed] SaaS Plans:', starter.code, growth.code, 'ENTERPRISE');
-  console.log('[Seed] Super Admin: superadmin@buildtrack.erp / BuildTrack@2026');
+  console.log(`[Seed] Super Admin: ${superAdminEmail} / BuildTrack@2026`);
   console.log('[Seed] Tenant Admin: admin@apexbuilders.in / ApexAdmin@123');
 }
 
