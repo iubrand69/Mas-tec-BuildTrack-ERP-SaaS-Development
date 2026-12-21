@@ -20,9 +20,16 @@ export class HealthController {
 
   private async buildHealthResponse() {
     let database: 'up' | 'down' = 'down';
+    let schema: 'ready' | 'missing_tables' | 'unknown' = 'unknown';
     try {
       await this.prisma.$queryRaw`SELECT 1`;
       database = 'up';
+      try {
+        await this.prisma.user.count();
+        schema = 'ready';
+      } catch {
+        schema = 'missing_tables';
+      }
     } catch {
       database = 'down';
     }
@@ -56,6 +63,7 @@ export class HealthController {
       uptimeSeconds: Math.floor(process.uptime()),
       checks: {
         database,
+        schema,
         redis,
       },
     };

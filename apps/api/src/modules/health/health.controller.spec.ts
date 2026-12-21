@@ -9,6 +9,7 @@ describe('HealthController & Production Security', () => {
 
     const mockPrisma = {
       $queryRaw: jest.fn().mockResolvedValue([{ '?column?': 1 }]),
+      user: { count: jest.fn().mockResolvedValue(0) },
     } as any;
 
     const controller = new HealthController(mockPrisma);
@@ -18,6 +19,7 @@ describe('HealthController & Production Security', () => {
     expect(result.service).toBe('buildtrack-api');
     expect(result.checks).toEqual({
       database: 'up',
+      schema: 'ready',
       redis: 'not_configured_db_fallback',
     });
 

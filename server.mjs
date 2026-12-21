@@ -37,8 +37,10 @@ async function initApiInProcess() {
     const res = spawnSync(
       process.execPath,
       [prismaCli, 'migrate', 'deploy', '--schema=apps/api/prisma/schema.prisma'],
-      { cwd: __dirname, stdio: 'inherit' },
+      { cwd: __dirname, encoding: 'utf8' },
     );
+    if (res.stdout) process.stdout.write(res.stdout);
+    if (res.stderr) process.stderr.write(res.stderr);
     if (res.status !== 0) {
       console.error(`[BuildTrack] prisma migrate deploy exited with code ${res.status}`);
     }

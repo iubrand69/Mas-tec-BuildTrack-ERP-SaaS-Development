@@ -1,7 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Injectable,
+  InternalServerErrorException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -45,6 +48,7 @@ export class AuthService {
     const cleanEmail = dto.adminEmail.trim().toLowerCase();
     const cleanCode = dto.companyCode.trim().toUpperCase();
 
+    try {
     const existingUser = await this.prisma.user.findUnique({
       where: { email: cleanEmail },
     });
@@ -169,6 +173,20 @@ export class AuthService {
       accessToken,
       user: this.serializeUser(result.adminUser, result.company),
     };
+    } catch (err: any) {
+      if (err instanceof HttpException) {
+        throw err;
+      }
+      console.error('[AuthService.registerCompany] Failed:', err?.code || '', err?.message || err);
+      if (err?.code === 'P2021' || err?.code === 'P2022') {
+        throw new ServiceUnavailableException(
+          'Database schema is not initialized yet. Check prisma migrate deploy.',
+        );
+      }
+      throw new InternalServerErrorException(
+        err?.code ? `Registration failed (${err.code})` : 'Registration failed',
+      );
+    }
   }
 
   async login(dto: LoginDto) {
