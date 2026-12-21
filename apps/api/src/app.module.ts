@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuditModule } from './common/audit/audit.module';
 import { QueueModule } from './common/queue/queue.module';
+import { StorageModule } from './common/storage/storage.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SaasModule } from './modules/saas/saas.module';
@@ -27,6 +28,7 @@ import { HealthModule } from './modules/health/health.module';
     PrismaModule,
     AuditModule,
     QueueModule,
+    StorageModule,
     AccountingModule,
     AuthModule,
     SaasModule,
