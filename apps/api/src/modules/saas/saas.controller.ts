@@ -1,7 +1,23 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CompanyStatus } from '@prisma/client';
-import { IsEnum, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import {
+  BillingCycle,
+  CompanyStatus,
+  SaasPaymentStatus,
+  SubscriptionStatus,
+  SupportPriority,
+  SupportRequestStatus,
+} from '@prisma/client';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsString,
+  Min,
+} from 'class-validator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequireSuperAdmin } from '../../common/decorators/permissions.decorator';
@@ -19,6 +35,31 @@ class CreatePlanDto {
   @Min(0)
   monthlyPrice!: number;
 
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  quarterlyPrice?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  halfYearlyPrice?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  annualPrice?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  trialDays?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(100)
+  storageLimitMb?: number;
+
   @IsNumber()
   @Min(1)
   maxUsers!: number;
@@ -26,6 +67,38 @@ class CreatePlanDto {
   @IsNumber()
   @Min(1)
   maxProjects!: number;
+
+  @IsOptional()
+  @IsObject()
+  features?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsBoolean()
+  requiresApproval?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  requiresPayment?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+class UpdatePlanDto {
+  @IsOptional() @IsString() name?: string;
+  @IsOptional() @IsNumber() @Min(0) monthlyPrice?: number;
+  @IsOptional() @IsNumber() @Min(0) quarterlyPrice?: number;
+  @IsOptional() @IsNumber() @Min(0) halfYearlyPrice?: number;
+  @IsOptional() @IsNumber() @Min(0) annualPrice?: number;
+  @IsOptional() @IsInt() @Min(0) trialDays?: number;
+  @IsOptional() @IsInt() @Min(100) storageLimitMb?: number;
+  @IsOptional() @IsNumber() @Min(1) maxUsers?: number;
+  @IsOptional() @IsNumber() @Min(1) maxProjects?: number;
+  @IsOptional() @IsObject() features?: Record<string, unknown>;
+  @IsOptional() @IsBoolean() requiresApproval?: boolean;
+  @IsOptional() @IsBoolean() requiresPayment?: boolean;
+  @IsOptional() @IsBoolean() isActive?: boolean;
 }
 
 class UpdateCompanySaasDto {
@@ -35,6 +108,73 @@ class UpdateCompanySaasDto {
   @IsOptional()
   @IsString()
   planId?: string;
+}
+
+class UpdateSaasUserDto {
+  @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptional() @IsBoolean() isSuperAdmin?: boolean;
+}
+
+class CreateSubscriptionDto {
+  @IsString()
+  companyId!: string;
+
+  @IsString()
+  planId!: string;
+
+  @IsEnum(BillingCycle)
+  billingCycle!: BillingCycle;
+
+  @IsOptional() @IsInt() @Min(0) trialDays?: number;
+  @IsOptional() @IsInt() @Min(100) storageLimitMb?: number;
+  @IsOptional() @IsObject() featureOverrides?: Record<string, unknown>;
+  @IsOptional() @IsBoolean() approvalRequired?: boolean;
+  @IsOptional() @IsBoolean() paymentRequired?: boolean;
+  @IsOptional() @IsString() notes?: string;
+}
+
+class UpdateSubscriptionDto {
+  @IsOptional() @IsEnum(SubscriptionStatus) status?: SubscriptionStatus;
+  @IsOptional() @IsEnum(BillingCycle) billingCycle?: BillingCycle;
+  @IsOptional() @IsInt() @Min(0) trialDays?: number;
+  @IsOptional() @IsInt() @Min(100) storageLimitMb?: number;
+  @IsOptional() @IsObject() featureOverrides?: Record<string, unknown>;
+  @IsOptional() @IsString() notes?: string;
+}
+
+class CreateSaasPaymentDto {
+  @IsString()
+  subscriptionId!: string;
+
+  @IsNumber()
+  @Min(0)
+  amount!: number;
+
+  @IsOptional() @IsEnum(BillingCycle) billingCycle?: BillingCycle;
+  @IsOptional() @IsString() paymentMethod?: string;
+  @IsOptional() @IsString() referenceNo?: string;
+  @IsOptional() @IsEnum(SaasPaymentStatus) status?: SaasPaymentStatus;
+  @IsOptional() @IsString() notes?: string;
+}
+
+class UpdateSaasPaymentDto {
+  @IsEnum(SaasPaymentStatus)
+  status!: SaasPaymentStatus;
+
+  @IsOptional() @IsString() notes?: string;
+}
+
+class CreateSupportRequestDto {
+  @IsString() companyId!: string;
+  @IsString() subject!: string;
+  @IsString() description!: string;
+  @IsOptional() @IsEnum(SupportPriority) priority?: SupportPriority;
+}
+
+class UpdateSupportRequestDto {
+  @IsOptional() @IsEnum(SupportRequestStatus) status?: SupportRequestStatus;
+  @IsOptional() @IsEnum(SupportPriority) priority?: SupportPriority;
+  @IsOptional() @IsString() adminNotes?: string;
 }
 
 @ApiTags('SaaS Platform Admin')
@@ -50,6 +190,20 @@ export class SaasController {
     return this.saasService.getPlatformOverview();
   }
 
+  @Get('users')
+  listUsers(@Query('search') search?: string) {
+    return this.saasService.listUsers(search);
+  }
+
+  @Patch('users/:id')
+  updateUser(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateSaasUserDto,
+  ) {
+    return this.saasService.updateUser(user.userId, id, body);
+  }
+
   @Get('plans')
   plans() {
     return this.saasService.listPlans();
@@ -60,6 +214,15 @@ export class SaasController {
     return this.saasService.createPlan(user.userId, body);
   }
 
+  @Patch('plans/:id')
+  updatePlan(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdatePlanDto,
+  ) {
+    return this.saasService.updatePlan(user.userId, id, body);
+  }
+
   @Patch('companies/:id')
   updateCompany(
     @CurrentUser() user: AuthUser,
@@ -67,5 +230,84 @@ export class SaasController {
     @Body() body: UpdateCompanySaasDto,
   ) {
     return this.saasService.updateCompanyStatus(user.userId, id, body.status, body.planId);
+  }
+
+  @Get('subscriptions')
+  listSubscriptions(
+    @Query('status') status?: SubscriptionStatus,
+    @Query('billingCycle') billingCycle?: BillingCycle,
+  ) {
+    return this.saasService.listSubscriptions(status, billingCycle);
+  }
+
+  @Post('subscriptions')
+  createSubscription(
+    @CurrentUser() user: AuthUser,
+    @Body() body: CreateSubscriptionDto,
+  ) {
+    return this.saasService.createSubscription(user.userId, body);
+  }
+
+  @Post('subscriptions/:id/approve')
+  approveSubscription(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.saasService.approveSubscription(user.userId, id);
+  }
+
+  @Patch('subscriptions/:id')
+  updateSubscription(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateSubscriptionDto,
+  ) {
+    return this.saasService.updateSubscription(user.userId, id, body);
+  }
+
+  @Get('payments')
+  listPayments(@Query('status') status?: SaasPaymentStatus) {
+    return this.saasService.listPayments(status);
+  }
+
+  @Post('payments')
+  createPayment(@CurrentUser() user: AuthUser, @Body() body: CreateSaasPaymentDto) {
+    return this.saasService.createPayment(user.userId, body);
+  }
+
+  @Patch('payments/:id')
+  updatePaymentStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateSaasPaymentDto,
+  ) {
+    return this.saasService.updatePaymentStatus(user.userId, id, body.status, body.notes);
+  }
+
+  @Get('support')
+  listSupportRequests(@Query('status') status?: SupportRequestStatus) {
+    return this.saasService.listSupportRequests(status);
+  }
+
+  @Post('support')
+  createSupportRequest(
+    @CurrentUser() user: AuthUser,
+    @Body() body: CreateSupportRequestDto,
+  ) {
+    return this.saasService.createSupportRequest(user.userId, body);
+  }
+
+  @Patch('support/:id')
+  updateSupportRequest(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: UpdateSupportRequestDto,
+  ) {
+    return this.saasService.updateSupportRequest(user.userId, id, body);
+  }
+
+  @Get('audit-logs')
+  listAuditLogs(
+    @Query('companyId') companyId?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.saasService.listAuditLogs(companyId, limit ? Number(limit) : 100);
   }
 }
