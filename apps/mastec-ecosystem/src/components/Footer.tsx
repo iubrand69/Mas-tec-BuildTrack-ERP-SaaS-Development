@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { Mail, MapPin, Phone, X } from 'lucide-react';
 
 export function Footer() {
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
@@ -47,10 +47,23 @@ export function Footer() {
 
         <div className="space-y-2.5 text-xs">
           <div className="font-bold uppercase tracking-wider text-white">Contact &amp; Legal</div>
-          <div className="space-y-1 text-slate-400">
-            <div>Email: [Placeholder — Add Verified Email]</div>
-            <div>Phone: [Placeholder — Add Verified Phone]</div>
-            <div>Office: [Placeholder — Add Verified Address]</div>
+          <div className="space-y-1.5 text-slate-400">
+            <div className="flex items-center gap-2">
+              <Mail className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <a href="mailto:mastec.bkl@gmail.com" className="hover:text-white">
+                mastec.bkl@gmail.com
+              </a>
+            </div>
+            <div className="flex items-center gap-2">
+              <Phone className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <a href="tel:+919311004411" className="hover:text-white">
+                +91 93110 04411
+              </a>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <span>Bhatkal, Karnataka • India</span>
+            </div>
           </div>
           <div className="flex gap-4 pt-2 text-slate-400">
             <button
@@ -93,15 +106,29 @@ export function Footer() {
             </div>
             <div className="mt-4 space-y-3 text-xs leading-relaxed text-slate-600">
               {legalModal === 'privacy' ? (
-                <p>
-                  MasTec protects tenant business data with strict workspace isolation. Full legal
-                  policy text will be published here once finalized by the organization.
-                </p>
+                <>
+                  <p>
+                    Mas-Tec Construction &amp; Developers (&ldquo;MasTec&rdquo;) collects inquiry and
+                    onboarding details solely to schedule ERP walkthroughs and provision
+                    authorized tenant workspaces.
+                  </p>
+                  <p>
+                    All tenant operational, financial, and inventory data across the MasTec
+                    Business Management Ecosystem is strictly isolated per company ID and never
+                    shared across tenants.
+                  </p>
+                </>
               ) : (
-                <p>
-                  Access to each independent MasTec ERP product is governed by its applicable
-                  subscription plan, administrator approval, and service terms.
-                </p>
+                <>
+                  <p>
+                    Access to each independent MasTec ERP product is governed by its applicable
+                    subscription plan, SaaS administrator approval, and verified billing terms.
+                  </p>
+                  <p>
+                    For enterprise licensing or support inquiries, contact mastec.bkl@gmail.com or
+                    call +91 93110 04411.
+                  </p>
+                </>
               )}
             </div>
           </div>
