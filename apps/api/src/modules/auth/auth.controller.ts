@@ -101,6 +101,35 @@ class ChangePasswordRequest {
   confirmPassword!: string;
 }
 
+class DemoRequestDto {
+  @IsString()
+  @MinLength(2)
+  name!: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsString()
+  @MinLength(8)
+  mobile!: string;
+
+  @IsString()
+  @MinLength(2)
+  companyName!: string;
+
+  @IsString()
+  @MinLength(2)
+  city!: string;
+
+  @IsString()
+  demoFor!: string;
+
+  @IsString()
+  @MinLength(3)
+  message!: string;
+}
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -162,5 +191,14 @@ export class AuthController {
     @Body() body: ChangePasswordRequest,
   ) {
     return this.authService.changePassword(user.userId, body);
+  }
+
+  @Post('demo-request')
+  submitDemoRequest(@Body() body: DemoRequestDto, @Req() req: Request) {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : forwarded?.split(',')[0]?.trim() || req.ip || 'unknown';
+    return this.authService.submitDemoRequest(body, clientIp);
   }
 }

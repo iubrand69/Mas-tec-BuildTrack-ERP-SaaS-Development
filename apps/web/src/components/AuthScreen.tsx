@@ -142,6 +142,14 @@ export function AuthScreen() {
             <li>• PR → RFQ → PO (Central Warehouse or Direct-to-Site) → GRN → Stock Transfers</li>
             <li>• Balanced double-entry GST accounting & immutable audit logs</li>
           </ul>
+          <div>
+            <a
+              href="/demo"
+              className="inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+            >
+              Explore Features &amp; Request a Free Demo →
+            </a>
+          </div>
         </div>
 
         <div className="text-xs text-slate-500">

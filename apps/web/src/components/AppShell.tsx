@@ -108,7 +108,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (pathname?.startsWith('/quote-approval') || pathname?.startsWith('/reset-password')) {
+  if (
+    pathname?.startsWith('/quote-approval') ||
+    pathname?.startsWith('/reset-password') ||
+    pathname?.startsWith('/demo')
+  ) {
     return <>{children}</>;
   }
 

@@ -549,4 +549,31 @@ export class AuthService {
         : null,
     };
   }
+
+  async submitDemoRequest(
+    dto: {
+      name: string;
+      email?: string;
+      mobile: string;
+      companyName: string;
+      city: string;
+      demoFor: string;
+      message: string;
+    },
+    clientIp = 'unknown',
+  ) {
+    this.rateLimit.consume(`demo:${clientIp}`, 10, 15 * 60 * 1000);
+    await this.prisma.saasNotification.create({
+      data: {
+        audience: 'SAAS_ADMIN',
+        type: 'DEMO_REQUEST',
+        title: `Demo Request: ${dto.companyName.trim()} (${dto.demoFor.trim()})`,
+        message: `${dto.name.trim()} | Mobile: ${dto.mobile.trim()} | Email: ${dto.email?.trim() || '—'} | City: ${dto.city.trim()} | Notes: ${dto.message.trim()}`,
+      },
+    });
+    return {
+      ok: true,
+      message: 'Thank you! Your free demo request has been received. Our team will contact you shortly.',
+    };
+  }
 }
