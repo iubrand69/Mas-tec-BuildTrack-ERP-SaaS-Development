@@ -76,52 +76,55 @@ export function EcosystemDiagram() {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {CONNECTED_NODES.map((node) => {
           const Icon = node.icon;
-          const cardContent = (
-            <>
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
-                    node.active
-                      ? 'bg-navy text-gold'
-                      : 'border border-slate-200 bg-white text-navy-secondary'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide ${
-                    node.active
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-slate-200/80 text-slate-600'
-                  }`}
-                >
-                  {node.tag}
-                </span>
-              </div>
-              <div className="mt-2 text-[11px] font-bold leading-tight text-navy">
-                {node.name}
-              </div>
-            </>
-          );
-
-          if (node.active) {
-            return (
-              <a
-                key={node.name}
-                href="https://mastec.store/demo"
-                className="flex min-h-[88px] flex-col justify-between rounded-xl border border-gold bg-amber-50/50 p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                {cardContent}
-              </a>
-            );
-          }
-
           return (
             <div
               key={node.name}
-              className="flex min-h-[88px] flex-col justify-between rounded-xl border border-slate-200 bg-canvas/80 p-2.5 transition"
+              className={`flex min-h-[112px] flex-col justify-between rounded-xl border p-2.5 transition ${
+                node.active
+                  ? 'border-gold bg-amber-50/50 shadow-sm'
+                  : 'border-slate-200 bg-canvas/80'
+              }`}
             >
-              {cardContent}
+              <div>
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
+                      node.active
+                        ? 'bg-navy text-gold'
+                        : 'border border-slate-200 bg-white text-navy-secondary'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide ${
+                      node.active
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-slate-200/80 text-slate-600'
+                    }`}
+                  >
+                    {node.tag}
+                  </span>
+                </div>
+                <div className="mt-2 text-[11px] font-bold leading-tight text-navy">
+                  {node.name}
+                </div>
+              </div>
+
+              <div className="mt-2.5 grid grid-cols-2 gap-1">
+                <a
+                  href="https://mastec.store/login"
+                  className="rounded border border-slate-300 bg-white py-1 text-center text-[10px] font-semibold text-navy transition hover:bg-slate-50"
+                >
+                  Login
+                </a>
+                <a
+                  href="https://mastec.store/demo"
+                  className="rounded bg-navy py-1 text-center text-[10px] font-bold text-white transition hover:bg-navy-secondary"
+                >
+                  Demo
+                </a>
+              </div>
             </div>
           );
         })}
