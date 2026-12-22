@@ -23,7 +23,11 @@ const config: Config = {
           light: '#DFC487',
           dark: '#A6833E',
         },
-        canvas: '#F5F7FA',
+        canvas: '#F7F8FC',
+        accent: {
+          DEFAULT: 'var(--accent-indigo)',
+          hover: 'var(--accent-indigo-hover)',
+        },
         app: 'var(--bg-app)',
         page: 'var(--bg-page)',
         sidebar: 'var(--bg-sidebar)',

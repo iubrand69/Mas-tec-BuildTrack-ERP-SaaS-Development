@@ -3,19 +3,50 @@
 @tailwind utilities;
 
 :root {
-  --mastec-navy: #101A2B;
-  --mastec-navy-secondary: #17243A;
-  --mastec-gold: #C8A45D;
-  --mastec-white: #FFFFFF;
-  --mastec-bg: #F5F7FA;
+  color-scheme: light;
+  --bg-app: #f7f8fc;
+  --bg-header: rgba(255, 255, 255, 0.85);
+  --bg-card: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f4f9;
+  --bg-muted: #eef1f7;
+  --text-primary: #172033;
+  --text-secondary: #64748b;
+  --text-muted: #64748b;
+  --border-default: #e5e7eb;
+  --border-subtle: #eff2f6;
+  --accent-indigo: #635bff;
+  --accent-indigo-hover: #5249f5;
+  --mastec-navy: #101a2b;
+  --mastec-navy-secondary: #17243a;
+  --mastec-gold: #c8a45d;
 }
 
 html {
   scroll-behavior: smooth;
 }
 
+html.dark {
+  color-scheme: dark;
+  --bg-app: #090d1b;
+  --bg-header: rgba(9, 13, 27, 0.85);
+  --bg-card: #11182a;
+  --bg-surface: #182238;
+  --bg-elevated: #182238;
+  --bg-muted: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #a5b1c5;
+  --text-muted: #8b9ab0;
+  --border-default: #28344a;
+  --border-subtle: #1b253a;
+  --accent-indigo: #8b7cff;
+  --accent-indigo-hover: #9f92ff;
+}
+
 body {
-  background-color: var(--mastec-bg);
-  color: var(--mastec-navy);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  overflow-x: hidden;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 150ms ease, color 150ms ease;
 }

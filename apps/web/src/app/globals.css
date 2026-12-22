@@ -4,38 +4,40 @@
 
 :root {
   color-scheme: light;
-  --bg-app: #f1f5f9;
-  --bg-page: #f8fafc;
-  --bg-sidebar: #020617;
+  --bg-app: #f7f8fc;
+  --bg-page: #f7f8fc;
+  --bg-sidebar: #090d1b;
   --bg-header: #ffffff;
   --bg-card: #ffffff;
   --bg-surface: #ffffff;
-  --bg-elevated: #f8fafc;
-  --bg-muted: #f1f5f9;
-  --bg-hover: #f8fafc;
+  --bg-elevated: #f1f4f9;
+  --bg-muted: #eef1f7;
+  --bg-hover: #f3f5fa;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
+  --text-primary: #172033;
+  --text-secondary: #475569;
   --text-muted: #64748b;
   --text-inverse: #ffffff;
 
-  --border-subtle: #f1f5f9;
-  --border-default: #e2e8f0;
+  --border-subtle: #eff2f6;
+  --border-default: #e5e7eb;
   --border-strong: #cbd5e1;
 
   --input-bg: #ffffff;
-  --input-border: #cbd5e1;
-  --input-text: #0f172a;
+  --input-border: #d1d5db;
+  --input-text: #172033;
   --input-placeholder: #94a3b8;
 
-  --table-header-bg: #f8fafc;
+  --table-header-bg: #f7f8fc;
   --table-header-text: #475569;
-  --table-row-hover: #f8fafc;
-  --table-border: #e2e8f0;
+  --table-row-hover: #f3f5fa;
+  --table-border: #e5e7eb;
 
   --accent-primary: #f59e0b;
   --accent-primary-hover: #d97706;
   --accent-primary-fg: #020617;
+  --accent-indigo: #635bff;
+  --accent-indigo-hover: #5249f5;
 
   --success-bg: #ecfdf5;
   --success-text: #047857;
@@ -50,49 +52,55 @@
   --info-text: #1d4ed8;
   --info-border: #bfdbfe;
 
-  --chart-1: #f59e0b;
+  --chart-1: #635bff;
   --chart-2: #0ea5e9;
   --chart-3: #10b981;
-  --chart-4: #8b5cf6;
+  --chart-4: #f59e0b;
   --chart-5: #ef4444;
-  --chart-grid: #e2e8f0;
-  --chart-text: #475569;
+  --chart-grid: #e5e7eb;
+  --chart-text: #64748b;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html.dark {
   color-scheme: dark;
-  --bg-app: #0b1120;
-  --bg-page: #0f172a;
-  --bg-sidebar: #090e1a;
-  --bg-header: #111827;
-  --bg-card: #151f32;
-  --bg-surface: #182235;
-  --bg-elevated: #1b273d;
+  --bg-app: #090d1b;
+  --bg-page: #090d1b;
+  --bg-sidebar: #070a15;
+  --bg-header: #0d1324;
+  --bg-card: #11182a;
+  --bg-surface: #182238;
+  --bg-elevated: #182238;
   --bg-muted: #1e293b;
-  --bg-hover: #243247;
+  --bg-hover: #212e47;
 
-  --text-primary: #f1f5f9;
+  --text-primary: #f8fafc;
   --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-inverse: #0f172a;
+  --text-muted: #a5b1c5;
+  --text-inverse: #090d1b;
 
-  --border-subtle: #1e293b;
-  --border-default: #273549;
-  --border-strong: #3b4c66;
+  --border-subtle: #1b253a;
+  --border-default: #28344a;
+  --border-strong: #374763;
 
-  --input-bg: #0f172a;
-  --input-border: #334155;
-  --input-text: #f1f5f9;
+  --input-bg: #0e1526;
+  --input-border: #28344a;
+  --input-text: #f8fafc;
   --input-placeholder: #64748b;
 
-  --table-header-bg: #1e293b;
+  --table-header-bg: #182238;
   --table-header-text: #cbd5e1;
-  --table-row-hover: #1d293f;
-  --table-border: #273549;
+  --table-row-hover: #1c2842;
+  --table-border: #28344a;
 
   --accent-primary: #f59e0b;
   --accent-primary-hover: #fbbf24;
   --accent-primary-fg: #020617;
+  --accent-indigo: #8b7cff;
+  --accent-indigo-hover: #9f92ff;
 
   --success-bg: rgba(16, 185, 129, 0.14);
   --success-text: #6ee7b7;
@@ -103,22 +111,23 @@ html.dark {
   --error-bg: rgba(239, 68, 68, 0.15);
   --error-text: #fca5a5;
   --error-border: rgba(248, 113, 113, 0.36);
-  --info-bg: rgba(59, 130, 246, 0.15);
-  --info-text: #93c5fd;
-  --info-border: rgba(96, 165, 250, 0.34);
+  --info-bg: rgba(99, 91, 255, 0.16);
+  --info-text: #a5b4fc;
+  --info-border: rgba(139, 124, 255, 0.34);
 
-  --chart-1: #fbbf24;
+  --chart-1: #8b7cff;
   --chart-2: #38bdf8;
   --chart-3: #34d399;
-  --chart-4: #a78bfa;
+  --chart-4: #fbbf24;
   --chart-5: #f87171;
-  --chart-grid: #273549;
-  --chart-text: #94a3b8;
+  --chart-grid: #28344a;
+  --chart-text: #a5b1c5;
 }
 
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
+  overflow-x: hidden;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   transition: background-color 150ms ease, color 150ms ease;
 }

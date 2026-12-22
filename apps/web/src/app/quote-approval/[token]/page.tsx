@@ -97,8 +97,9 @@ export default function PublicQuotationApprovalPage() {
 
   if (error && !quotation) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-        <div className="rounded-xl border border-red-200 bg-white p-6 text-sm text-red-700 shadow">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-app)] p-6">
+        <div className="mb-4"><ThemeSelector /></div>
+        <div className="rounded-xl border border-red-200 bg-[var(--bg-card)] p-6 text-sm text-red-700 shadow dark:border-red-900/50 dark:text-red-300">
           {error}
         </div>
       </div>
@@ -107,7 +108,7 @@ export default function PublicQuotationApprovalPage() {
 
   if (!quotation) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-100 text-sm text-slate-600">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-app)] text-sm text-[var(--text-secondary)]">
         Loading Quotation...
       </div>
     );

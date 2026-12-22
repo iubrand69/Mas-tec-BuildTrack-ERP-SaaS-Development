@@ -10,6 +10,7 @@ import {
   PasswordInput,
   PasswordStrengthMeter,
 } from '@/components/PasswordInput';
+import { ThemeSelector } from '@/components/ThemeContext';
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -60,8 +61,11 @@ function ResetPasswordForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 dark:bg-[#0b1120]">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-app)] p-4">
+      <div className="mb-4 flex w-full max-w-md justify-end">
+        <ThemeSelector />
+      </div>
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-xl">
         <div className="mb-5 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
             <HardHat className="h-5 w-5" />

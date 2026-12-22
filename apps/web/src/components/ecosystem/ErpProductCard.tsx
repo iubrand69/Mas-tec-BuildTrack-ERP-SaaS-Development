@@ -1,141 +1,93 @@
 import React from 'react';
-import {
-  Anchor,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Clock,
-  Footprints,
-  Grid2x2,
-  Layers,
-  Shirt,
-  ShoppingBasket,
-  Store,
-  Warehouse,
-  Wrench,
-} from 'lucide-react';
+import { ArrowRight, Bell, CheckCircle2, Clock } from 'lucide-react';
 import type { ErpProduct } from './data';
+import { IndustryIllustration } from './IndustryIllustration';
 
-const ICON_MAP = {
-  building: Building2,
-  grid: Grid2x2,
-  shoppingBasket: ShoppingBasket,
-  wrench: Wrench,
-  store: Store,
-  footprints: Footprints,
-  layers: Layers,
-  warehouse: Warehouse,
-  shirt: Shirt,
-  anchor: Anchor,
-} as const;
-
-export function ErpProductCard({ product }: { product: ErpProduct }) {
-  const Icon = ICON_MAP[product.iconKey];
+export function ErpProductCard({
+  product,
+  onNotify,
+  exploreHref,
+  loginHref,
+}: {
+  product: ErpProduct;
+  onNotify: (product: ErpProduct) => void;
+  exploreHref?: string;
+  loginHref?: string;
+}) {
   const isAvailable = product.status === 'AVAILABLE';
 
   return (
     <article
-      className={`flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-white transition ${
+      className={`group flex h-full flex-col justify-between overflow-hidden rounded-2xl border bg-[var(--bg-card)] transition duration-200 hover:-translate-y-1 ${
         isAvailable
-          ? 'border-gold/80 shadow-lg ring-1 ring-gold/30'
-          : 'border-slate-200 shadow-sm hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md'
+          ? 'border-[#635BFF]/50 shadow-lg ring-1 ring-[#635BFF]/15 dark:border-[#8B7CFF]/50 dark:ring-[#8B7CFF]/20'
+          : 'border-[var(--border-default)] shadow-sm hover:border-[#635BFF]/35 hover:shadow-md dark:hover:border-[#8B7CFF]/40'
       }`}
     >
       <div>
-        {/* Industry Visual Header */}
-        <div
-          className={`relative flex items-center justify-between border-b px-6 py-5 ${
-            isAvailable
-              ? 'border-navy-secondary bg-navy text-white'
-              : 'border-slate-200/80 bg-canvas text-navy'
-          }`}
-        >
-          <div className="flex items-center gap-3.5">
-            <div
-              className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                isAvailable
-                  ? 'bg-navy-secondary text-gold ring-1 ring-gold/40'
-                  : 'border border-slate-200 bg-white text-navy-secondary shadow-sm'
-              }`}
-            >
-              <Icon className="h-6 w-6" />
-            </div>
-            <div>
-              <div
-                className={`text-[10px] font-bold uppercase tracking-widest ${
-                  isAvailable ? 'text-gold' : 'text-gold-dark'
-                }`}
-              >
-                {product.industry}
-              </div>
-              <div
-                className={`text-xs font-medium ${
-                  isAvailable ? 'text-slate-300' : 'text-slate-500'
-                }`}
-              >
-                {product.subtitle}
-              </div>
-            </div>
+        {/* Industry Illustration Banner */}
+        <div className="relative flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-elevated)]/70 px-5 py-4">
+          <div className="w-28">
+            <IndustryIllustration iconKey={product.iconKey} />
           </div>
-
           {isAvailable ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-400/40">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-400">
               <CheckCircle2 className="h-3 w-3" />
-              AVAILABLE
+              Available
             </span>
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-600 ring-1 ring-slate-200">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--bg-card)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] ring-1 ring-[var(--border-default)]">
               <Clock className="h-3 w-3" />
-              COMING SOON
+              Coming Soon
             </span>
           )}
         </div>
 
-        <div className="p-6 pb-2">
-          <h3 className="text-lg font-extrabold text-navy">
-            {isAvailable && product.exploreHref ? (
-              <a href={product.exploreHref} className="hover:text-gold-dark">
-                {product.name}
-              </a>
-            ) : (
-              product.name
-            )}
+        <div className="p-5 pb-3">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
+            {product.industry}
+          </div>
+          <h3 className="mt-1 text-base font-bold tracking-tight text-[var(--text-primary)]">
+            {product.name}
           </h3>
-          <p className="mt-2 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {product.description}
           </p>
-
-          <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4">
-            {product.features.map((feat) => (
-              <li key={feat} className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                <CheckCircle2
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    isAvailable ? 'text-gold-dark' : 'text-slate-400'
-                  }`}
-                />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
 
-      <div className="p-6 pt-4">
-        <div className="grid grid-cols-2 gap-2.5">
-          <a
-            href={product.loginHref || '/login'}
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-navy transition hover:bg-slate-50"
-          >
-            Login
-          </a>
-          <a
-            href={product.exploreHref || '/demo'}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy px-4 py-2.5 text-xs font-bold text-white transition hover:bg-navy-secondary"
-          >
-            Demo
-            <ArrowRight className="h-3.5 w-3.5 text-gold" />
-          </a>
-        </div>
+      <div className="p-5 pt-2">
+        {isAvailable ? (
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={exploreHref || product.exploreHref || '/demo'}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#635BFF] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#5249F5] dark:bg-[#8B7CFF] dark:text-[#090D1B] dark:hover:bg-[#9F92FF]"
+            >
+              Explore Product
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={loginHref || product.loginHref || '/login'}
+              className="inline-flex items-center justify-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-elevated)]"
+            >
+              Login
+            </a>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+              Coming Soon
+            </span>
+            <button
+              type="button"
+              onClick={() => onNotify(product)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[#635BFF]/50 hover:text-[#635BFF] dark:hover:border-[#8B7CFF]/50 dark:hover:text-[#8B7CFF]"
+            >
+              <Bell className="h-3.5 w-3.5" />
+              Notify Me
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

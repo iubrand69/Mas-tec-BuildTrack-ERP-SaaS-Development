@@ -1,19 +1,26 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import {
   Anchor,
   ArrowRight,
+  Bell,
   Building2,
   CheckCircle2,
   Cloud,
   Factory,
   Layers,
+  Lock,
   ShieldCheck,
   Shirt,
+  Sparkles,
   Store,
   Truck,
   Warehouse,
+  X,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { DashboardMockup } from '@/components/DashboardMockup';
 import { EcosystemDiagram } from '@/components/EcosystemDiagram';
 import { ErpProductCard } from '@/components/ErpProductCard';
 import { Footer } from '@/components/Footer';
@@ -22,6 +29,7 @@ import {
   HOW_IT_WORKS,
   INDUSTRIES,
   WHY_MASTEC,
+  type ErpProduct,
 } from '@/data/ecosystem';
 
 const INDUSTRY_ICONS = {
@@ -35,39 +43,74 @@ const INDUSTRY_ICONS = {
   anchor: Anchor,
 } as const;
 
-export default function MasTecEcosystemHomePage() {
-  return (
-    <div id="home" className="min-h-screen scroll-mt-20 bg-canvas text-navy">
-      <Navbar />
+const LOGIN_URL = 'https://mastec.store/login';
+const DEMO_URL = 'https://mastec.store/demo';
 
-      {/* 4. HERO SECTION */}
-      <section className="border-b border-slate-200/80 bg-white py-14 lg:py-20">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+export default function MasTecEcosystemHomePage() {
+  const [notifyProduct, setNotifyProduct] = useState<ErpProduct | null>(null);
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifySubmitted, setNotifySubmitted] = useState(false);
+
+  const handleOpenNotify = (product: ErpProduct) => {
+    setNotifyProduct(product);
+    setNotifyEmail('');
+    setNotifySubmitted(false);
+  };
+
+  const handleNotifySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notifyEmail.trim()) return;
+    setNotifySubmitted(true);
+  };
+
+  return (
+    <div id="home" className="min-h-screen scroll-mt-20 bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <Navbar loginHref={LOGIN_URL} />
+
+      {/* HERO SECTION */}
+      <section className="relative overflow-hidden border-b border-[var(--border-default)] bg-[var(--bg-card)] py-14 sm:py-20 lg:py-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-[#635BFF]/10 blur-3xl dark:bg-[#8B7CFF]/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl"
+        />
+
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-amber-50/60 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-navy">
-              <span className="h-2 w-2 rounded-full bg-gold" />
-              One SaaS Platform. Multiple Independent ERPs.
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[var(--text-secondary)]">
+              <Sparkles className="h-3.5 w-3.5 text-[#635BFF] dark:text-[#8B7CFF]" />
+              One SaaS Platform • 10 Industry ERPs
             </div>
-            <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-4xl lg:text-5xl">
+
+            <h1 className="text-3xl font-extrabold leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-5xl">
               ONE ECOSYSTEM.
               <br />
-              <span className="text-gold-dark">EVERY BUSINESS.</span> SIMPLIFIED.
+              <span className="bg-gradient-to-r from-[#635BFF] via-[#8B7CFF] to-[#3B82F6] bg-clip-text text-transparent">
+                EVERY BUSINESS.
+              </span>
+              <br />
+              SIMPLIFIED.
             </h1>
-            <p className="max-w-xl text-base leading-relaxed text-slate-600">
-              Powerful, industry-specific business management solutions designed to simplify
-              operations, improve financial control and accelerate business growth.
+
+            <p className="max-w-lg text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+              Powerful, industry-specific ERP solutions designed to simplify operations, strengthen
+              financial control and accelerate business growth.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href="#products"
-                className="inline-flex items-center gap-2 rounded-lg bg-navy px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-navy-secondary"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#635BFF] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5249F5] dark:bg-[#8B7CFF] dark:text-[#090D1B] dark:hover:bg-[#9F92FF]"
               >
-                Explore Our ERPs
-                <ArrowRight className="h-4 w-4 text-gold" />
+                Explore ERP Solutions
+                <ArrowRight className="h-4 w-4" />
               </a>
               <a
                 href="#ecosystem"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-navy transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-elevated)]"
               >
                 Discover MasTec
               </a>
@@ -75,106 +118,98 @@ export default function MasTecEcosystemHomePage() {
           </div>
 
           <div className="lg:col-span-7">
-            <EcosystemDiagram />
+            <DashboardMockup />
           </div>
         </div>
       </section>
 
-      {/* 5. ECOSYSTEM SECTION */}
-      <section id="ecosystem" className="scroll-mt-20 border-b border-slate-200/80 bg-canvas py-16">
-        <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
-            Our Ecosystem
-          </div>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
-            ONE PLATFORM. MULTIPLE INDEPENDENT ERPs.
-          </h2>
-          <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
-            Every industry operates with its own inventory units, billing workflows, compliance
-            needs, and operational terminology. Rather than forcing every business into a single
-            generic tool, MasTec builds each ERP independently for its specific industry while
-            uniting them under one secure SaaS ecosystem.
-          </p>
-
-          <div className="mt-10 grid gap-5 text-left sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <ShieldCheck className="h-6 w-6 text-gold-dark" />
-              <h3 className="mt-3 text-sm font-bold text-navy">Unified Governance</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Centralized authentication, role-based access, and subscription control across the
-                MasTec SaaS platform.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <Layers className="h-6 w-6 text-gold-dark" />
-              <h3 className="mt-3 text-sm font-bold text-navy">Domain-First Design</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Each ERP speaks the exact language of its sector—from construction BOQs to showroom
-                matrices and harbour auctions.
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <Cloud className="h-6 w-6 text-gold-dark" />
-              <h3 className="mt-3 text-sm font-bold text-navy">Independent Rollout</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Adopt the ERP built for your business today without paying for unrelated modules or
-                cluttered interfaces.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. ERP PRODUCT MARKETPLACE */}
-      <section id="products" className="scroll-mt-20 bg-white py-16 lg:py-20">
+      {/* ECOSYSTEM SECTION */}
+      <section id="ecosystem" className="scroll-mt-20 border-b border-[var(--border-default)] py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
-              ERP Product Marketplace
+            <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
+              Unified Architecture
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
-              10 Industry-Specific ERPs Under One Roof
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              ONE PLATFORM. MULTIPLE INDEPENDENT ERPs.
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Start immediately with MasTec BuildTrack ERP, with nine additional independent ERPs in
-              our upcoming roadmap.
+            <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Every industry operates with its own units, billing rules, and compliance workflows.
+              MasTec builds each ERP independently for its sector while unifying identity, security,
+              and governance under one cloud core.
             </p>
           </div>
 
-          {/* Responsive Marketplace Grid: Desktop 3 cols, Tablet 2 cols, Mobile 1 col */}
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10">
+            <EcosystemDiagram buildTrackHref={DEMO_URL} />
+          </div>
+        </div>
+      </section>
+
+      {/* PRODUCT MARKETPLACE */}
+      <section id="products" className="scroll-mt-20 border-b border-[var(--border-default)] bg-[var(--bg-card)] py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
+                ERP Product Marketplace
+              </div>
+              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                10 Purpose-Built Industry ERPs
+              </h2>
+              <p className="mt-2 max-w-xl text-sm text-[var(--text-secondary)]">
+                Launch today with MasTec BuildTrack ERP or register for early access to our
+                upcoming vertical applications.
+              </p>
+            </div>
+            <span className="rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+              1 Available • 9 Coming Soon
+            </span>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {ERP_PRODUCTS.map((product) => (
-              <ErpProductCard key={product.id} product={product} />
+              <ErpProductCard
+                key={product.id}
+                product={product}
+                onNotify={handleOpenNotify}
+                exploreHref={product.status === 'AVAILABLE' ? DEMO_URL : undefined}
+                loginHref={product.status === 'AVAILABLE' ? LOGIN_URL : undefined}
+              />
             ))}
           </div>
         </div>
       </section>
 
-      {/* 7. INDUSTRIES SECTION */}
-      <section id="industries" className="scroll-mt-20 border-y border-slate-200/80 bg-canvas py-16">
+      {/* INDUSTRIES SECTION */}
+      <section id="industries" className="scroll-mt-20 border-b border-[var(--border-default)] py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
+            <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
               Industries We Serve
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
-              Built for Specialized Commercial &amp; Field Operations
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+              Engineered for Real-World Operations
             </h2>
           </div>
 
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {INDUSTRIES.map((ind) => {
               const Icon = INDUSTRY_ICONS[ind.icon];
               return (
                 <div
                   key={ind.name}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-gold/60"
+                  className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-5 transition hover:border-[#635BFF]/40 dark:hover:border-[#8B7CFF]/40"
                 >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-navy text-gold">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#635BFF]/10 text-[#635BFF] dark:bg-[#8B7CFF]/15 dark:text-[#8B7CFF]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-3.5 text-sm font-bold text-navy">{ind.name}</h3>
-                  <p className="mt-1 text-xs text-slate-600">{ind.desc}</p>
+                  <h3 className="mt-3.5 text-sm font-bold text-[var(--text-primary)]">
+                    {ind.name}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {ind.desc}
+                  </p>
                 </div>
               );
             })}
@@ -182,14 +217,73 @@ export default function MasTecEcosystemHomePage() {
         </div>
       </section>
 
-      {/* 8. WHY MASTEC */}
-      <section id="why-mastec" className="scroll-mt-20 bg-white py-16">
+      {/* ALTERNATING FEATURE SPOTLIGHTS */}
+      <section className="border-b border-[var(--border-default)] bg-[var(--bg-card)] py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl space-y-16 px-4 sm:px-6 lg:px-8">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-6">
+              <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
+                Unified SaaS Platform
+              </div>
+              <h3 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                Centralized Identity, Billing &amp; Tenant Isolation
+              </h3>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Every company workspace operates with strict tenant isolation, role-based access
+                control, and subscription governance managed from a single control plane.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:col-span-6">
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+                <ShieldCheck className="h-5 w-5 text-[#635BFF] dark:text-[#8B7CFF]" />
+                <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">RBAC &amp; Audit Trails</div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">Role-scoped access across every branch and site.</p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+                <Lock className="h-5 w-5 text-emerald-500" />
+                <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">Strict Company Isolation</div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">Zero cross-tenant data leakage by design.</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="order-2 grid grid-cols-2 gap-3 lg:order-1 lg:col-span-6">
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+                <Layers className="h-5 w-5 text-[#635BFF] dark:text-[#8B7CFF]" />
+                <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">Domain Workflows</div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">BOQs, shade batches, size matrices, or harbour lots.</p>
+              </div>
+              <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+                <Cloud className="h-5 w-5 text-sky-500" />
+                <div className="mt-3 text-sm font-bold text-[var(--text-primary)]">Cloud-Based Management</div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">Real-time access from office, showroom, or job site.</p>
+              </div>
+            </div>
+            <div className="order-1 space-y-4 lg:order-2 lg:col-span-6">
+              <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
+                Industry-Specific &amp; Cloud-Ready
+              </div>
+              <h3 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+                Built for Your Exact Trade—Never Generic Bloat
+              </h3>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Teams adopt only the ERP built for their industry, gaining clean interfaces, fast
+                onboarding, and real-time financial visibility across desktop and mobile.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* WHY MASTEC */}
+      <section id="why-mastec" className="scroll-mt-20 border-b border-[var(--border-default)] py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
+            <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
               Why MasTec
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
               Enterprise Foundations for Modern Businesses
             </h2>
           </div>
@@ -198,25 +292,27 @@ export default function MasTecEcosystemHomePage() {
             {WHY_MASTEC.map((item) => (
               <div
                 key={item.title}
-                className="rounded-xl border border-slate-200 bg-canvas/60 p-6"
+                className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6"
               >
-                <CheckCircle2 className="h-5 w-5 text-gold-dark" />
-                <h3 className="mt-3 text-sm font-bold text-navy">{item.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.desc}</p>
+                <CheckCircle2 className="h-5 w-5 text-[#635BFF] dark:text-[#8B7CFF]" />
+                <h3 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{item.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {item.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 9. HOW IT WORKS */}
-      <section id="how-it-works" className="scroll-mt-20 border-t border-slate-200/80 bg-canvas py-16">
+      {/* HOW IT WORKS */}
+      <section id="how-it-works" className="scroll-mt-20 border-b border-[var(--border-default)] bg-[var(--bg-card)] py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
+            <div className="text-xs font-bold uppercase tracking-widest text-[#635BFF] dark:text-[#8B7CFF]">
               How It Works
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
               Five Steps to Operational Clarity
             </h2>
           </div>
@@ -225,47 +321,116 @@ export default function MasTecEcosystemHomePage() {
             {HOW_IT_WORKS.map((s) => (
               <div
                 key={s.step}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 p-5"
               >
-                <div className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-navy text-xs font-bold text-gold">
+                <div className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#635BFF] text-xs font-bold text-white dark:bg-[#8B7CFF] dark:text-[#090D1B]">
                   {s.step}
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-navy">{s.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{s.desc}</p>
+                <h3 className="mt-3 text-sm font-bold text-[var(--text-primary)]">{s.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {s.desc}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 10. FINAL CTA */}
-      <section className="bg-navy-secondary py-16 text-white">
+      {/* FINAL CTA */}
+      <section className="relative overflow-hidden py-16 lg:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[#635BFF]/10 via-transparent to-[#8B7CFF]/10"
+        />
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-4xl">
             FIND THE RIGHT ERP FOR YOUR BUSINESS.
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-300 sm:text-base">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
             Discover an industry-focused solution built to simplify the way your business operates.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a
-              href="#ecosystem"
-              className="inline-flex items-center gap-2 rounded-lg bg-gold px-6 py-3 text-sm font-bold text-navy transition hover:bg-gold-light"
+              href="#products"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#635BFF] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5249F5] dark:bg-[#8B7CFF] dark:text-[#090D1B] dark:hover:bg-[#9F92FF]"
             >
               Explore Our Ecosystem
               <ArrowRight className="h-4 w-4" />
             </a>
             <a
-              href="https://mastec.store/demo"
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-navy px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+              href={DEMO_URL}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-6 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-elevated)]"
             >
-              Explore BuildTrack ERP
+              Request BuildTrack Demo
             </a>
           </div>
         </div>
       </section>
 
-      <Footer />
+      <Footer demoHref={DEMO_URL} />
+
+      {notifyProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-6 text-[var(--text-primary)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[var(--border-default)] pb-3">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-[#635BFF] dark:text-[#8B7CFF]" />
+                <h3 className="text-sm font-bold">Early Access Notification</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotifyProduct(null)}
+                aria-label="Close modal"
+                className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {notifySubmitted ? (
+              <div className="mt-4 space-y-4">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs leading-relaxed text-emerald-700 dark:text-emerald-300">
+                  Thank you! We&apos;ve noted <strong>{notifyEmail}</strong> for launch updates on{' '}
+                  <strong>{notifyProduct.name}</strong>.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotifyProduct(null)}
+                  className="w-full rounded-lg bg-[#635BFF] py-2.5 text-xs font-semibold text-white dark:bg-[#8B7CFF] dark:text-[#090D1B]"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleNotifySubmit} className="mt-4 space-y-4">
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  <strong>{notifyProduct.name}</strong> is currently in development. Leave your work
+                  email to be notified when early-access onboarding opens.
+                </p>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--text-secondary)]">
+                    Work Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={notifyEmail}
+                    onChange={(e) => setNotifyEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[#635BFF]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-lg bg-[#635BFF] py-2.5 text-xs font-semibold text-white transition hover:bg-[#5249F5] dark:bg-[#8B7CFF] dark:text-[#090D1B]"
+                >
+                  Notify Me at Launch
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
