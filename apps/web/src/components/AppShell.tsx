@@ -38,7 +38,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { AuthScreen } from './AuthScreen';
-import DemoLandingPage from '@/app/demo/page';
+import { MasTecEcosystemHomePage } from './ecosystem/MasTecEcosystemHomePage';
 import { useTheme } from './ThemeContext';
 import { SpellingAssistantButton } from './SpellingAssistant';
 import { API_BASE } from '../lib/api';
@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!user) {
     if (pathname === '/') {
-      return <DemoLandingPage />;
+      return <MasTecEcosystemHomePage />;
     }
     return <AuthScreen />;
   }

@@ -14,6 +14,16 @@ const config: Config = {
           700: '#b45309',
           900: '#78350f',
         },
+        navy: {
+          DEFAULT: '#101A2B',
+          secondary: '#17243A',
+        },
+        gold: {
+          DEFAULT: '#C8A45D',
+          light: '#DFC487',
+          dark: '#A6833E',
+        },
+        canvas: '#F5F7FA',
         app: 'var(--bg-app)',
         page: 'var(--bg-page)',
         sidebar: 'var(--bg-sidebar)',
