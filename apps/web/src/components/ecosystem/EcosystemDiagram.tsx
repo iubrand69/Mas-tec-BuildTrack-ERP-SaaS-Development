@@ -76,15 +76,8 @@ export function EcosystemDiagram() {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {CONNECTED_NODES.map((node) => {
           const Icon = node.icon;
-          return (
-            <div
-              key={node.name}
-              className={`flex min-h-[88px] flex-col justify-between rounded-xl border p-2.5 transition ${
-                node.active
-                  ? 'border-gold bg-amber-50/50 shadow-sm'
-                  : 'border-slate-200 bg-canvas/80'
-              }`}
-            >
+          const cardContent = (
+            <>
               <div className="flex items-center justify-between gap-1">
                 <span
                   className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
@@ -108,6 +101,27 @@ export function EcosystemDiagram() {
               <div className="mt-2 text-[11px] font-bold leading-tight text-navy">
                 {node.name}
               </div>
+            </>
+          );
+
+          if (node.active) {
+            return (
+              <a
+                key={node.name}
+                href="/demo"
+                className="flex min-h-[88px] flex-col justify-between rounded-xl border border-gold bg-amber-50/50 p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              >
+                {cardContent}
+              </a>
+            );
+          }
+
+          return (
+            <div
+              key={node.name}
+              className="flex min-h-[88px] flex-col justify-between rounded-xl border border-slate-200 bg-canvas/80 p-2.5 transition"
+            >
+              {cardContent}
             </div>
           );
         })}

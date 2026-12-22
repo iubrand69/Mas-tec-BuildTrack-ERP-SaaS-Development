@@ -92,7 +92,15 @@ export function ErpProductCard({ product }: { product: ErpProduct }) {
         </div>
 
         <div className="p-6 pb-2">
-          <h3 className="text-lg font-extrabold text-navy">{product.name}</h3>
+          <h3 className="text-lg font-extrabold text-navy">
+            {isAvailable && product.exploreHref ? (
+              <a href={product.exploreHref} className="hover:text-gold-dark">
+                {product.name}
+              </a>
+            ) : (
+              product.name
+            )}
+          </h3>
           <p className="mt-2 text-xs leading-relaxed text-slate-600">
             {product.description}
           </p>
