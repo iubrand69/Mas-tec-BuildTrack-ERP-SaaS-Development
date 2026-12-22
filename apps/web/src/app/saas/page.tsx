@@ -167,75 +167,93 @@ export default function SaasAdminPage() {
     if (!user?.isSuperAdmin) return;
     setLoading(true);
     setError(null);
-    const nextErrors: Partial<Record<TabKey, string>> = {};
+    setTabErrors((prev) => ({ ...prev, [tab]: undefined }));
 
-    const results = await Promise.allSettled([
-      apiFetch<any>('/saas/overview'),
-      apiFetch<any[]>(
-        `/saas/companies${companyStatusFilter ? `?status=${encodeURIComponent(companyStatusFilter)}` : ''}`,
-      ),
-      apiFetch<any[]>('/saas/plans'),
-      apiFetch<any[]>(`/saas/users${userSearch ? `?search=${encodeURIComponent(userSearch)}` : ''}`),
-      apiFetch<any[]>(
-        `/saas/subscriptions${subStatusFilter ? `?status=${encodeURIComponent(subStatusFilter)}` : ''}`,
-      ),
-      apiFetch<any[]>('/saas/payments'),
-      apiFetch<any[]>('/saas/support'),
-      apiFetch<any[]>('/saas/notifications'),
-      apiFetch<any[]>('/saas/audit-logs?limit=100'),
-    ]);
-
-    const tabOrder: TabKey[] = [
-      'overview',
-      'companies',
-      'plans',
-      'users',
-      'subscriptions',
-      'payments',
-      'support',
-      'notifications',
-      'audit',
-    ];
-
-    results.forEach((res, idx) => {
-      if (res.status === 'rejected') {
-        nextErrors[tabOrder[idx]] =
-          res.reason instanceof Error ? res.reason.message : 'Failed to load section data';
+    try {
+      if (tab === 'overview') {
+        const ov = await apiFetch<any>('/saas/overview');
+        setOverview(ov);
+        if (ov?.plans) setPlans(ov.plans);
+        if (!subCompanyId && ov?.companies?.length) {
+          setSubCompanyId(ov.companies[0].id);
+          setSupCompanyId(ov.companies[0].id);
+        }
+        if (!subPlanId && ov?.plans?.length) {
+          setSubPlanId(ov.plans[0].id);
+        }
+      } else if (tab === 'companies') {
+        const comps = await apiFetch<any[]>(
+          `/saas/companies${companyStatusFilter ? `?status=${encodeURIComponent(companyStatusFilter)}` : ''}`,
+        );
+        setCompaniesList(comps);
+      } else if (tab === 'users') {
+        const us = await apiFetch<any[]>(
+          `/saas/users${userSearch ? `?search=${encodeURIComponent(userSearch)}` : ''}`,
+        );
+        setUsersList(us);
+      } else if (tab === 'plans') {
+        const pl = await apiFetch<any[]>('/saas/plans');
+        setPlans(pl);
+        if (!subPlanId && pl?.length) setSubPlanId(pl[0].id);
+      } else if (tab === 'subscriptions') {
+        const subs = await apiFetch<any[]>(
+          `/saas/subscriptions${subStatusFilter ? `?status=${encodeURIComponent(subStatusFilter)}` : ''}`,
+        );
+        setSubscriptions(subs);
+        if (!paySubId && subs?.length) setPaySubId(subs[0].id);
+        if (plans.length === 0) {
+          const pl = await apiFetch<any[]>('/saas/plans');
+          setPlans(pl);
+          if (!subPlanId && pl?.length) setSubPlanId(pl[0].id);
+        }
+        if (!overview) {
+          const ov = await apiFetch<any>('/saas/overview');
+          setOverview(ov);
+          if (!subCompanyId && ov?.companies?.length) setSubCompanyId(ov.companies[0].id);
+        }
+      } else if (tab === 'payments') {
+        const pays = await apiFetch<any[]>('/saas/payments');
+        setPayments(pays);
+        if (subscriptions.length === 0) {
+          const subs = await apiFetch<any[]>('/saas/subscriptions');
+          setSubscriptions(subs);
+          if (!paySubId && subs?.length) setPaySubId(subs[0].id);
+        }
+      } else if (tab === 'support') {
+        const sups = await apiFetch<any[]>('/saas/support');
+        setSupportRequests(sups);
+        if (!overview) {
+          const ov = await apiFetch<any>('/saas/overview');
+          setOverview(ov);
+          if (!supCompanyId && ov?.companies?.length) setSupCompanyId(ov.companies[0].id);
+        }
+      } else if (tab === 'notifications') {
+        const notifs = await apiFetch<any[]>('/saas/notifications');
+        setNotifications(notifs);
+      } else if (tab === 'audit') {
+        const logs = await apiFetch<any[]>('/saas/audit-logs?limit=100');
+        setAuditLogs(logs);
       }
-    });
-    setTabErrors(nextErrors);
-
-    if (results[0].status === 'fulfilled') {
-      const ov = results[0].value;
-      setOverview(ov);
-      if (!subCompanyId && ov?.companies?.length) {
-        setSubCompanyId(ov.companies[0].id);
-        setSupCompanyId(ov.companies[0].id);
-      }
+    } catch (err) {
+      const msgText = err instanceof Error ? err.message : 'Failed to load section data';
+      setTabErrors((prev) => ({ ...prev, [tab]: msgText }));
+    } finally {
+      setLoading(false);
     }
-    if (results[1].status === 'fulfilled') setCompaniesList(results[1].value);
-    if (results[2].status === 'fulfilled') {
-      const pl = results[2].value;
-      setPlans(pl);
-      if (!subPlanId && pl?.length) {
-        setSubPlanId(pl[0].id);
-      }
-    }
-    if (results[3].status === 'fulfilled') setUsersList(results[3].value);
-    if (results[4].status === 'fulfilled') {
-      const subs = results[4].value;
-      setSubscriptions(subs);
-      if (!paySubId && subs?.length) {
-        setPaySubId(subs[0].id);
-      }
-    }
-    if (results[5].status === 'fulfilled') setPayments(results[5].value);
-    if (results[6].status === 'fulfilled') setSupportRequests(results[6].value);
-    if (results[7].status === 'fulfilled') setNotifications(results[7].value);
-    if (results[8].status === 'fulfilled') setAuditLogs(results[8].value);
-
-    setLoading(false);
-  }, [user?.isSuperAdmin, companyStatusFilter, userSearch, subStatusFilter, subCompanyId, subPlanId, paySubId]);
+  }, [
+    user?.isSuperAdmin,
+    tab,
+    companyStatusFilter,
+    userSearch,
+    subStatusFilter,
+    subCompanyId,
+    supCompanyId,
+    subPlanId,
+    paySubId,
+    overview,
+    plans.length,
+    subscriptions.length,
+  ]);
 
   useEffect(() => {
     void loadAll();

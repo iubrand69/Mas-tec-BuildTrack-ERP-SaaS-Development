@@ -37,48 +37,46 @@ export class SaasService {
   ) {}
 
   async getPlatformOverview() {
-    const [
-      companies,
-      plans,
-      totalUsers,
-      totalProjects,
-      totalSites,
-      subscriptions,
-      verifiedPaymentsAgg,
-      openSupportRequests,
-      docCount,
-      attachmentCount,
-    ] = await Promise.all([
-      this.prisma.company.findMany({
-        include: {
-          plan: true,
-          _count: { select: { users: true, projects: true, sites: true } },
-          saasSubscriptions: {
-            include: { plan: true },
-            orderBy: { createdAt: 'desc' },
-            take: 1,
-          },
+    // Run in small sequential batches to avoid exhausting Supabase session-mode connection pools
+    const companies = await this.prisma.company.findMany({
+      include: {
+        plan: true,
+        _count: { select: { users: true, projects: true, sites: true } },
+        saasSubscriptions: {
+          include: { plan: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
         },
-        orderBy: { createdAt: 'desc' },
-      }),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const [plans, subscriptions] = await Promise.all([
       this.prisma.saasPlan.findMany({ orderBy: { monthlyPrice: 'asc' } }),
-      this.prisma.user.count({ where: { isSuperAdmin: false } }),
-      this.prisma.project.count(),
-      this.prisma.site.count(),
       this.prisma.saasSubscription.findMany({
         include: { company: true, plan: true },
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.saasPaymentRecord.aggregate({
-        where: { status: 'VERIFIED' },
-        _sum: { amount: true },
-      }),
-      this.prisma.saasSupportRequest.count({
-        where: { status: { in: ['OPEN', 'IN_PROGRESS'] } },
-      }),
-      this.prisma.documentAccessLog.count(),
-      this.prisma.quotationAttachment.count(),
     ]);
+
+    const [totalUsers, totalProjects, totalSites] = await Promise.all([
+      this.prisma.user.count({ where: { isSuperAdmin: false } }),
+      this.prisma.project.count(),
+      this.prisma.site.count(),
+    ]);
+
+    const [verifiedPaymentsAgg, openSupportRequests, docCount, attachmentCount] =
+      await Promise.all([
+        this.prisma.saasPaymentRecord.aggregate({
+          where: { status: 'VERIFIED' },
+          _sum: { amount: true },
+        }),
+        this.prisma.saasSupportRequest.count({
+          where: { status: { in: ['OPEN', 'IN_PROGRESS'] } },
+        }),
+        this.prisma.documentAccessLog.count(),
+        this.prisma.quotationAttachment.count(),
+      ]);
 
     const storageUsedMb = 0;
     const totalStorageLimitMb = subscriptions
