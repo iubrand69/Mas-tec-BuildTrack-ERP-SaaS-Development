@@ -161,51 +161,80 @@ export default function SaasAdminPage() {
   const [supDesc, setSupDesc] = useState('');
   const [supPriority, setSupPriority] = useState<SupportPriority>('MEDIUM');
 
+  const [tabErrors, setTabErrors] = useState<Partial<Record<TabKey, string>>>({});
+
   const loadAll = useCallback(async () => {
     if (!user?.isSuperAdmin) return;
     setLoading(true);
     setError(null);
-    try {
-      const [ov, comps, pl, us, subs, pays, sups, notifs, logs] = await Promise.all([
-        apiFetch<any>('/saas/overview'),
-        apiFetch<any[]>(
-          `/saas/companies${companyStatusFilter ? `?status=${encodeURIComponent(companyStatusFilter)}` : ''}`,
-        ),
-        apiFetch<any[]>('/saas/plans'),
-        apiFetch<any[]>(`/saas/users${userSearch ? `?search=${encodeURIComponent(userSearch)}` : ''}`),
-        apiFetch<any[]>(
-          `/saas/subscriptions${subStatusFilter ? `?status=${encodeURIComponent(subStatusFilter)}` : ''}`,
-        ),
-        apiFetch<any[]>('/saas/payments'),
-        apiFetch<any[]>('/saas/support'),
-        apiFetch<any[]>('/saas/notifications'),
-        apiFetch<any[]>('/saas/audit-logs?limit=100'),
-      ]);
-      setOverview(ov);
-      setCompaniesList(comps);
-      setPlans(pl);
-      setUsersList(us);
-      setSubscriptions(subs);
-      setPayments(pays);
-      setSupportRequests(sups);
-      setNotifications(notifs);
-      setAuditLogs(logs);
+    const nextErrors: Partial<Record<TabKey, string>> = {};
 
+    const results = await Promise.allSettled([
+      apiFetch<any>('/saas/overview'),
+      apiFetch<any[]>(
+        `/saas/companies${companyStatusFilter ? `?status=${encodeURIComponent(companyStatusFilter)}` : ''}`,
+      ),
+      apiFetch<any[]>('/saas/plans'),
+      apiFetch<any[]>(`/saas/users${userSearch ? `?search=${encodeURIComponent(userSearch)}` : ''}`),
+      apiFetch<any[]>(
+        `/saas/subscriptions${subStatusFilter ? `?status=${encodeURIComponent(subStatusFilter)}` : ''}`,
+      ),
+      apiFetch<any[]>('/saas/payments'),
+      apiFetch<any[]>('/saas/support'),
+      apiFetch<any[]>('/saas/notifications'),
+      apiFetch<any[]>('/saas/audit-logs?limit=100'),
+    ]);
+
+    const tabOrder: TabKey[] = [
+      'overview',
+      'companies',
+      'plans',
+      'users',
+      'subscriptions',
+      'payments',
+      'support',
+      'notifications',
+      'audit',
+    ];
+
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        nextErrors[tabOrder[idx]] =
+          res.reason instanceof Error ? res.reason.message : 'Failed to load section data';
+      }
+    });
+    setTabErrors(nextErrors);
+
+    if (results[0].status === 'fulfilled') {
+      const ov = results[0].value;
+      setOverview(ov);
       if (!subCompanyId && ov?.companies?.length) {
         setSubCompanyId(ov.companies[0].id);
         setSupCompanyId(ov.companies[0].id);
       }
+    }
+    if (results[1].status === 'fulfilled') setCompaniesList(results[1].value);
+    if (results[2].status === 'fulfilled') {
+      const pl = results[2].value;
+      setPlans(pl);
       if (!subPlanId && pl?.length) {
         setSubPlanId(pl[0].id);
       }
+    }
+    if (results[3].status === 'fulfilled') setUsersList(results[3].value);
+    if (results[4].status === 'fulfilled') {
+      const subs = results[4].value;
+      setSubscriptions(subs);
       if (!paySubId && subs?.length) {
         setPaySubId(subs[0].id);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load SaaS admin data');
-    } finally {
-      setLoading(false);
     }
+    if (results[5].status === 'fulfilled') setPayments(results[5].value);
+    if (results[6].status === 'fulfilled') setSupportRequests(results[6].value);
+    if (results[7].status === 'fulfilled') setNotifications(results[7].value);
+    if (results[8].status === 'fulfilled') setAuditLogs(results[8].value);
+
+    setLoading(false);
   }, [user?.isSuperAdmin, companyStatusFilter, userSearch, subStatusFilter, subCompanyId, subPlanId, paySubId]);
 
   useEffect(() => {
@@ -304,6 +333,18 @@ export default function SaasAdminPage() {
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {error}
+        </div>
+      )}
+      {tabErrors[tab] && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+          <span>Unable to load this section: {tabErrors[tab]}</span>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="rounded border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:bg-slate-900 dark:text-red-300"
+          >
+            Retry
+          </button>
         </div>
       )}
       {msg && (

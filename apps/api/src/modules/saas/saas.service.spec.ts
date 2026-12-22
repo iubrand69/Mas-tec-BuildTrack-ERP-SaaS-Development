@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { SaasService } from './saas.service';
 
 describe('SaasService — Approval & Payment Gated Subscriptions', () => {
@@ -22,6 +23,7 @@ describe('SaasService — Approval & Payment Gated Subscriptions', () => {
         create: jest.fn().mockImplementation(({ data }) =>
           Promise.resolve({ id: 'sub-1', createdAt: new Date(), ...data }),
         ),
+        findMany: jest.fn().mockResolvedValue([]),
         findUnique: jest.fn(),
         update: jest.fn().mockImplementation(({ data }) =>
           Promise.resolve({ id: 'sub-1', companyId: 'comp-1', planId: 'plan-1', ...data }),
@@ -31,6 +33,13 @@ describe('SaasService — Approval & Payment Gated Subscriptions', () => {
         create: jest.fn().mockImplementation(({ data }) =>
           Promise.resolve({ id: 'pay-1', ...data }),
         ),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      saasSupportRequest: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      saasNotification: {
+        findMany: jest.fn().mockResolvedValue([]),
       },
     };
     const audit: any = { log: jest.fn().mockResolvedValue(undefined) };
@@ -109,5 +118,33 @@ describe('SaasService — Approval & Payment Gated Subscriptions', () => {
     const lastUpdateCall = prisma.saasSubscription.update.mock.calls.at(-1)[0];
     expect(lastUpdateCall.data.status).toBe('ACTIVE');
     expect(lastUpdateCall.data.endsAt).toBeInstanceOf(Date);
+  });
+
+  it('returns empty arrays cleanly for subscriptions, payments, support, and notifications when no records exist', async () => {
+    const { service } = makeService();
+    await expect(service.listSubscriptions()).resolves.toEqual([]);
+    await expect(service.listPayments()).resolves.toEqual([]);
+    await expect(service.listSupportRequests()).resolves.toEqual([]);
+    await expect(service.listNotifications('SAAS_ADMIN')).resolves.toEqual([]);
+  });
+
+  it('blocks non-super-admin users from SaaS Admin routes via PermissionsGuard', () => {
+    const reflector: any = {
+      getAllAndOverride: jest
+        .fn()
+        .mockReturnValueOnce(true)
+        .mockReturnValueOnce(undefined),
+    };
+    const guard = new PermissionsGuard(reflector);
+    const ctx: any = {
+      getHandler: () => ({}),
+      getClass: () => ({}),
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user: { userId: 'u1', companyId: 'comp-1', isSuperAdmin: false, permissions: ['COMPANY_SETTINGS_READ'] },
+        }),
+      }),
+    };
+    expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
   });
 });
