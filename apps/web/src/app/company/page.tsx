@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Building2, Copy, KeyRound, Palette, Shield, UserPlus, X } from 'lucide-react';
+import { Building2, Copy, KeyRound, Mail, Palette, Shield, UserPlus, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/AuthContext';
 import { ThemeSelector } from '@/components/ThemeContext';
@@ -69,6 +69,22 @@ export default function CompanyPage() {
   const [resetError, setResetError] = useState<string | null>(null);
   const [generatedTempPw, setGeneratedTempPw] = useState<string | null>(null);
 
+  // SMTP Diagnostics state (Admin only)
+  const [smtpDiag, setSmtpDiag] = useState<{
+    configured: boolean;
+    missingVars: string[];
+    host: string | null;
+    port: number;
+    secure: boolean;
+    tlsMode: string;
+    from: string | null;
+    appUrl: string;
+  } | null>(null);
+  const [smtpStatusMsg, setSmtpStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [smtpVerifying, setSmtpVerifying] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+
   // User create form
   const [uName, setUName] = useState('');
   const [uEmail, setUEmail] = useState('');
@@ -89,6 +105,16 @@ export default function CompanyPage() {
       if (r.length > 0 && !uRoleId) {
         const siteEng = r.find((x) => x.name === 'SITE_ENGINEER') ?? r[0];
         setURoleId(siteEng.id);
+      }
+      if (hasPermission('USERS_MANAGE')) {
+        apiFetch<NonNullable<typeof smtpDiag>>('/company/smtp/diagnostics')
+          .then((diag) => {
+            setSmtpDiag(diag);
+            if (!testEmailTo && currentUser?.email) {
+              setTestEmailTo(currentUser.email);
+            }
+          })
+          .catch(() => {});
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load company module');
@@ -451,6 +477,146 @@ export default function CompanyPage() {
           </div>
         </div>
       </div>
+
+      {hasPermission('USERS_MANAGE') && smtpDiag && (
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-700">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-amber-600" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  SMTP Email Delivery &amp; Password Reset Diagnostics
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Reads SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, and APP_URL from server environment variables.
+                </p>
+              </div>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                smtpDiag.configured
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+              }`}
+            >
+              {smtpDiag.configured ? 'Configured' : 'Not Configured'}
+            </span>
+          </div>
+
+          {!smtpDiag.configured && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300">
+              Email delivery (SMTP) is not configured on the server yet. Missing environment variables:{' '}
+              <span className="font-mono font-semibold">{smtpDiag.missingVars.join(', ')}</span>.
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">SMTP Host</div>
+              <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {smtpDiag.host || 'Not set'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Port / TLS Mode</div>
+              <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {smtpDiag.port} ({smtpDiag.tlsMode})
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Sender (SMTP_FROM)</div>
+              <div className="mt-0.5 truncate font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {smtpDiag.from || 'Not set'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800">
+              <div className="text-slate-500 dark:text-slate-400">Reset Link Base (APP_URL)</div>
+              <div className="mt-0.5 truncate font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {smtpDiag.appUrl}
+              </div>
+            </div>
+          </div>
+
+          {smtpStatusMsg && (
+            <div
+              className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
+                smtpStatusMsg.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
+              }`}
+            >
+              {smtpStatusMsg.text}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={smtpVerifying}
+              onClick={async () => {
+                setSmtpVerifying(true);
+                setSmtpStatusMsg(null);
+                try {
+                  const res = await apiFetch<{ ok: boolean; message: string }>('/company/smtp/verify', {
+                    method: 'POST',
+                  });
+                  setSmtpStatusMsg({ ok: res.ok, text: res.message });
+                } catch (err) {
+                  setSmtpStatusMsg({
+                    ok: false,
+                    text: err instanceof Error ? err.message : 'SMTP verification failed',
+                  });
+                } finally {
+                  setSmtpVerifying(false);
+                }
+              }}
+              className="rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              {smtpVerifying ? 'Verifying...' : 'Verify SMTP Connection'}
+            </button>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!testEmailTo.trim()) return;
+                setSendingTestEmail(true);
+                setSmtpStatusMsg(null);
+                try {
+                  const res = await apiFetch<{ sent: boolean; message: string }>('/company/smtp/test-email', {
+                    method: 'POST',
+                    body: JSON.stringify({ to: testEmailTo.trim() }),
+                  });
+                  setSmtpStatusMsg({ ok: res.sent, text: res.message });
+                } catch (err) {
+                  setSmtpStatusMsg({
+                    ok: false,
+                    text: err instanceof Error ? err.message : 'Failed to send test email',
+                  });
+                } finally {
+                  setSendingTestEmail(false);
+                }
+              }}
+              className="flex flex-1 flex-wrap items-center gap-2"
+            >
+              <input
+                type="email"
+                required
+                value={testEmailTo}
+                onChange={(e) => setTestEmailTo(e.target.value)}
+                placeholder="recipient@example.com"
+                className="min-w-[220px] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              />
+              <button
+                type="submit"
+                disabled={sendingTestEmail || !smtpDiag.configured}
+                className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
+              >
+                {sendingTestEmail ? 'Sending...' : 'Send Test Email'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {resetTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">

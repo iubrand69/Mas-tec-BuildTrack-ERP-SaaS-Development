@@ -15,10 +15,151 @@ export class MailService {
 
   getAppBaseUrl(): string {
     const raw =
+      process.env.APP_URL?.trim() ||
       process.env.APP_BASE_URL?.trim() ||
       process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
       'https://mastec.store';
     return raw.replace(/\/+$/, '');
+  }
+
+  private getSmtpConfig() {
+    const host = process.env.SMTP_HOST?.trim() || '';
+    const parsedPort = Number(process.env.SMTP_PORT || 465);
+    const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 465;
+    const rawSecure = process.env.SMTP_SECURE?.trim().toLowerCase();
+    const secure =
+      rawSecure === 'true'
+        ? true
+        : rawSecure === 'false'
+          ? false
+          : port === 465;
+    const user = process.env.SMTP_USER?.trim() || '';
+    const pass = process.env.SMTP_PASS?.trim() || '';
+    const from = process.env.SMTP_FROM?.trim() || (user ? `"MasTec BuildTrack ERP" <${user}>` : '');
+    return { host, port, secure, user, pass, from };
+  }
+
+  private createTransporter() {
+    const cfg = this.getSmtpConfig();
+    return nodemailer.createTransport({
+      host: cfg.host,
+      port: cfg.port,
+      secure: cfg.secure,
+      requireTLS: !cfg.secure && cfg.port === 587,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+      auth: { user: cfg.user, pass: cfg.pass },
+    });
+  }
+
+  getDiagnostics() {
+    const cfg = this.getSmtpConfig();
+    const missingVars: string[] = [];
+    if (!cfg.host) missingVars.push('SMTP_HOST');
+    if (!cfg.user) missingVars.push('SMTP_USER');
+    if (!cfg.pass) missingVars.push('SMTP_PASS');
+
+    return {
+      configured: missingVars.length === 0,
+      missingVars,
+      host: cfg.host || null,
+      port: cfg.port,
+      secure: cfg.secure,
+      tlsMode: cfg.secure ? 'SSL/TLS (465)' : cfg.port === 587 ? 'STARTTLS (587)' : 'Custom TLS',
+      from: cfg.from || null,
+      appUrl: this.getAppBaseUrl(),
+    };
+  }
+
+  async verifyConnection(): Promise<{
+    ok: boolean;
+    message: string;
+    diagnostics: ReturnType<MailService['getDiagnostics']>;
+  }> {
+    const diagnostics = this.getDiagnostics();
+    if (!diagnostics.configured) {
+      return {
+        ok: false,
+        message: `SMTP is not configured on the server. Missing: ${diagnostics.missingVars.join(', ')}.`,
+        diagnostics,
+      };
+    }
+
+    try {
+      const transporter = this.createTransporter();
+      await transporter.verify();
+      this.logger.log(
+        `SMTP connection verified (${diagnostics.host}:${diagnostics.port}, ${diagnostics.tlsMode}).`,
+      );
+      return {
+        ok: true,
+        message: `SMTP connection verified (${diagnostics.host}:${diagnostics.port}, ${diagnostics.tlsMode}).`,
+        diagnostics,
+      };
+    } catch (err: any) {
+      const errMsg = err?.message || String(err);
+      this.logger.error(`SMTP verification failed (${diagnostics.host}:${diagnostics.port}): ${errMsg}`);
+      return {
+        ok: false,
+        message: `SMTP connection failed: ${errMsg}`,
+        diagnostics,
+      };
+    }
+  }
+
+  async sendTestEmail(to: string): Promise<{
+    sent: boolean;
+    messageId?: string;
+    message: string;
+  }> {
+    const diagnostics = this.getDiagnostics();
+    if (!diagnostics.configured) {
+      return {
+        sent: false,
+        message: `SMTP is not configured on the server. Missing: ${diagnostics.missingVars.join(', ')}.`,
+      };
+    }
+
+    const cfg = this.getSmtpConfig();
+    try {
+      const transporter = this.createTransporter();
+      const info = await transporter.sendMail({
+        from: cfg.from,
+        to,
+        subject: 'MasTec BuildTrack ERP — Production SMTP Test Email',
+        text: [
+          'This is a test email from MasTec BuildTrack ERP.',
+          `App URL: ${diagnostics.appUrl}`,
+          `SMTP Host: ${diagnostics.host}:${diagnostics.port} (${diagnostics.tlsMode})`,
+          `Timestamp: ${new Date().toISOString()}`,
+        ].join('\n'),
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
+            <h2 style="margin-bottom: 8px;">MasTec BuildTrack ERP — SMTP Test</h2>
+            <p>Your production SMTP email delivery is working properly.</p>
+            <ul style="font-size: 13px; color: #334155;">
+              <li><strong>App URL:</strong> ${diagnostics.appUrl}</li>
+              <li><strong>SMTP Server:</strong> ${diagnostics.host}:${diagnostics.port} (${diagnostics.tlsMode})</li>
+              <li><strong>Timestamp:</strong> ${new Date().toISOString()}</li>
+            </ul>
+          </div>
+        `,
+      });
+      this.logger.log(`SMTP test email sent (messageId=${info?.messageId || 'unknown'}).`);
+      return {
+        sent: true,
+        messageId: info?.messageId,
+        message: `Test email sent to ${to}.`,
+      };
+    } catch (err: any) {
+      const errMsg = err?.message || String(err);
+      this.logger.error(`Failed to send SMTP test email: ${errMsg}`);
+      return {
+        sent: false,
+        message: `Failed to send test email: ${errMsg}`,
+      };
+    }
   }
 
   async sendPasswordResetEmail(params: {
@@ -33,22 +174,8 @@ export class MailService {
       return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
     }
 
-    const host = process.env.SMTP_HOST!.trim();
-    const port = Number(process.env.SMTP_PORT || 465);
-    const secure =
-      process.env.SMTP_SECURE !== undefined
-        ? process.env.SMTP_SECURE === 'true'
-        : port === 465;
-    const user = process.env.SMTP_USER!.trim();
-    const pass = process.env.SMTP_PASS!.trim();
-    const from = process.env.SMTP_FROM?.trim() || `"MasTec BuildTrack ERP" <${user}>`;
-
-    const transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: { user, pass },
-    });
+    const cfg = this.getSmtpConfig();
+    const transporter = this.createTransporter();
 
     const subject = 'MasTec BuildTrack ERP — Password Reset Request';
     const text = [
@@ -78,7 +205,7 @@ export class MailService {
 
     try {
       await transporter.sendMail({
-        from,
+        from: cfg.from,
         to: params.to,
         subject,
         text,

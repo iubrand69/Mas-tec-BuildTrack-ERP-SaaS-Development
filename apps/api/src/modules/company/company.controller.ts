@@ -26,6 +26,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
 import { AuthUser, CurrentUser } from '../../common/decorators/current-user.decorator';
+import { MailService } from '../../common/mail/mail.service';
 import { CompanyService } from './company.service';
 
 class UpdateCompanySettingsDto {
@@ -86,12 +87,20 @@ class AdminResetUserPasswordDto {
   requireChangeOnLogin?: boolean;
 }
 
+class SendTestEmailDto {
+  @IsEmail()
+  to!: string;
+}
+
 @ApiTags('Company, Users & RBAC')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @Controller('company')
 export class CompanyController {
-  constructor(private readonly companyService: CompanyService) {}
+  constructor(
+    private readonly companyService: CompanyService,
+    private readonly mailService: MailService,
+  ) {}
 
   @Get('settings')
   @RequirePermissions(Permission.COMPANY_SETTINGS_READ)
@@ -185,5 +194,23 @@ export class CompanyController {
   @RequirePermissions(Permission.AUDIT_READ)
   listAuditLogs(@CurrentUser() user: AuthUser) {
     return this.companyService.listAuditLogs(user.companyId!);
+  }
+
+  @Get('smtp/diagnostics')
+  @RequirePermissions(Permission.USERS_MANAGE)
+  getSmtpDiagnostics() {
+    return this.mailService.getDiagnostics();
+  }
+
+  @Post('smtp/verify')
+  @RequirePermissions(Permission.USERS_MANAGE)
+  verifySmtpConnection() {
+    return this.mailService.verifyConnection();
+  }
+
+  @Post('smtp/test-email')
+  @RequirePermissions(Permission.USERS_MANAGE)
+  sendSmtpTestEmail(@Body() body: SendTestEmailDto) {
+    return this.mailService.sendTestEmail(body.to.trim());
   }
 }
