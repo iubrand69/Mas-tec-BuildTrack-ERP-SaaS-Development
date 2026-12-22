@@ -36,22 +36,19 @@ const INDUSTRY_ICONS = {
 } as const;
 
 export default function MasTecEcosystemHomePage() {
-  const availableProducts = ERP_PRODUCTS.filter((p) => p.status === 'AVAILABLE');
-  const upcomingProducts = ERP_PRODUCTS.filter((p) => p.status === 'COMING_SOON');
-
   return (
-    <div id="home" className="min-h-screen bg-canvas text-navy">
+    <div id="home" className="min-h-screen scroll-mt-20 bg-canvas text-navy">
       <Navbar />
 
       {/* 4. HERO SECTION */}
-      <section className="border-b border-slate-200/80 bg-white py-16 lg:py-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="space-y-6 lg:col-span-6">
+      <section className="border-b border-slate-200/80 bg-white py-14 lg:py-20">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+          <div className="space-y-6 lg:col-span-5">
             <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-amber-50/60 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-navy">
               <span className="h-2 w-2 rounded-full bg-gold" />
               One SaaS Platform. Multiple Independent ERPs.
             </div>
-            <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-5xl">
+            <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-navy sm:text-4xl lg:text-5xl">
               ONE ECOSYSTEM.
               <br />
               <span className="text-gold-dark">EVERY BUSINESS.</span> SIMPLIFIED.
@@ -60,31 +57,31 @@ export default function MasTecEcosystemHomePage() {
               Powerful, industry-specific business management solutions designed to simplify
               operations, improve financial control and accelerate business growth.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
                 href="#products"
-                className="inline-flex items-center gap-2 rounded-lg bg-navy px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy-secondary"
+                className="inline-flex items-center gap-2 rounded-lg bg-navy px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-navy-secondary"
               >
                 Explore Our ERPs
                 <ArrowRight className="h-4 w-4 text-gold" />
               </a>
               <a
                 href="#ecosystem"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-navy transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3.5 text-sm font-semibold text-navy transition hover:bg-slate-50"
               >
                 Discover MasTec
               </a>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-7">
             <EcosystemDiagram />
           </div>
         </div>
       </section>
 
       {/* 5. ECOSYSTEM SECTION */}
-      <section id="ecosystem" className="border-b border-slate-200/80 bg-canvas py-16">
+      <section id="ecosystem" className="scroll-mt-20 border-b border-slate-200/80 bg-canvas py-16">
         <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
           <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
             Our Ecosystem
@@ -129,77 +126,32 @@ export default function MasTecEcosystemHomePage() {
       </section>
 
       {/* 6. ERP PRODUCT MARKETPLACE */}
-      <section id="products" className="bg-white py-16 lg:py-20">
+      <section id="products" className="scroll-mt-20 bg-white py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
               ERP Product Marketplace
             </div>
             <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
-              Industry-Specific ERPs Under One Roof
+              10 Industry-Specific ERPs Under One Roof
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              Start immediately with MasTec BuildTrack ERP, with nine additional vertical ERPs in
+              Start immediately with MasTec BuildTrack ERP, with nine additional independent ERPs in
               our upcoming roadmap.
             </p>
           </div>
 
-          {/* Available Product */}
-          <div className="mt-10">
-            <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700">
-              <CheckCircle2 className="h-4 w-4" />
-              Available Now
-            </div>
-            <div className="grid gap-6 lg:grid-cols-2">
-              {availableProducts.map((product) => (
-                <ErpProductCard key={product.id} product={product} />
-              ))}
-              <div className="flex flex-col justify-center rounded-2xl border border-slate-200 bg-navy p-8 text-white shadow-lg">
-                <div className="text-xs font-bold uppercase tracking-widest text-gold">
-                  Live Production Flagship
-                </div>
-                <h3 className="mt-2 text-2xl font-extrabold">
-                  Ready to Run Construction Operations on BuildTrack?
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                  MasTec BuildTrack ERP is live and production-ready for contractors, builders,
-                  renovation teams, and interior firms.
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <a
-                    href="https://mastec.store/demo"
-                    className="inline-flex items-center gap-2 rounded-lg bg-gold px-5 py-2.5 text-xs font-bold text-navy transition hover:bg-gold-light"
-                  >
-                    Explore BuildTrack
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
-                  <a
-                    href="https://mastec.store/login"
-                    className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-navy-secondary"
-                  >
-                    Sign In to Workspace
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Upcoming Products */}
-          <div className="mt-14">
-            <div className="mb-4 text-xs font-bold uppercase tracking-wider text-slate-500">
-              Upcoming ERP Roadmap (Coming Soon)
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {upcomingProducts.map((product) => (
-                <ErpProductCard key={product.id} product={product} />
-              ))}
-            </div>
+          {/* Responsive Marketplace Grid: Desktop 3 cols, Tablet 2 cols, Mobile 1 col */}
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {ERP_PRODUCTS.map((product) => (
+              <ErpProductCard key={product.id} product={product} />
+            ))}
           </div>
         </div>
       </section>
 
       {/* 7. INDUSTRIES SECTION */}
-      <section id="industries" className="border-y border-slate-200/80 bg-canvas py-16">
+      <section id="industries" className="scroll-mt-20 border-y border-slate-200/80 bg-canvas py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
@@ -231,7 +183,7 @@ export default function MasTecEcosystemHomePage() {
       </section>
 
       {/* 8. WHY MASTEC */}
-      <section id="why-mastec" className="bg-white py-16">
+      <section id="why-mastec" className="scroll-mt-20 bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">
@@ -258,7 +210,7 @@ export default function MasTecEcosystemHomePage() {
       </section>
 
       {/* 9. HOW IT WORKS */}
-      <section id="how-it-works" className="border-t border-slate-200/80 bg-canvas py-16">
+      <section id="how-it-works" className="scroll-mt-20 border-t border-slate-200/80 bg-canvas py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <div className="text-xs font-bold uppercase tracking-widest text-gold-dark">

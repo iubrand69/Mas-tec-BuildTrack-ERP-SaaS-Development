@@ -2,19 +2,23 @@ import React from 'react';
 import {
   Anchor,
   Building2,
+  Footprints,
   Grid2x2,
   Layers,
   Shirt,
   ShoppingBasket,
   Store,
   Warehouse,
+  Wrench,
 } from 'lucide-react';
 
 const CONNECTED_NODES = [
   { name: 'BuildTrack ERP', tag: 'Available', active: true, icon: Building2 },
   { name: 'Tiles Showroom', tag: 'Coming Soon', active: false, icon: Grid2x2 },
-  { name: 'Grocery & Retail', tag: 'Coming Soon', active: false, icon: ShoppingBasket },
+  { name: 'Grocery ERP', tag: 'Coming Soon', active: false, icon: ShoppingBasket },
+  { name: 'Hardware ERP', tag: 'Coming Soon', active: false, icon: Wrench },
   { name: 'Supermarket ERP', tag: 'Coming Soon', active: false, icon: Store },
+  { name: 'Shoes Showroom', tag: 'Coming Soon', active: false, icon: Footprints },
   { name: 'Building Materials', tag: 'Coming Soon', active: false, icon: Layers },
   { name: 'Warehouse ERP', tag: 'Coming Soon', active: false, icon: Warehouse },
   { name: 'Garments ERP', tag: 'Coming Soon', active: false, icon: Shirt },
@@ -23,23 +27,23 @@ const CONNECTED_NODES = [
 
 export function EcosystemDiagram() {
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl">
-      <div className="flex flex-col items-center justify-between gap-2 border-b border-slate-100 pb-4 sm:flex-row">
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xl sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-widest text-gold-dark">
-            Unified Cloud Architecture
+            Unified SaaS Architecture
           </div>
           <div className="text-sm font-bold text-navy">
             MasTec Multi-ERP Platform Hub
           </div>
         </div>
         <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-[11px] font-semibold text-navy">
-          10 Industry Verticals
+          10 Connected ERPs
         </span>
       </div>
 
       {/* Central Hub */}
-      <div className="my-5 flex flex-col items-center">
+      <div className="mt-5 flex flex-col items-center">
         <div className="flex items-center gap-3 rounded-xl border border-navy bg-navy px-5 py-3 text-white shadow-md">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -52,39 +56,47 @@ export function EcosystemDiagram() {
               MASTEC ECOSYSTEM CORE
             </div>
             <div className="text-[11px] text-slate-300">
-              Identity • Billing • Governance • Cloud Infrastructure
+              Identity • Billing • Governance • Cloud SaaS
             </div>
           </div>
         </div>
+        {/* Connector Spine */}
         <div className="h-5 w-px bg-slate-300" />
-        <div className="h-px w-4/5 bg-slate-300" />
+        <div className="h-px w-[86%] bg-slate-300" />
+        <div className="grid w-[86%] grid-cols-5">
+          <div className="mx-auto h-3 w-px bg-slate-300" />
+          <div className="mx-auto h-3 w-px bg-slate-300" />
+          <div className="mx-auto h-3 w-px bg-slate-300" />
+          <div className="mx-auto h-3 w-px bg-slate-300" />
+          <div className="mx-auto h-3 w-px bg-slate-300" />
+        </div>
       </div>
 
-      {/* Connected ERP Spokes */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {/* All 10 Connected ERP Nodes */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
         {CONNECTED_NODES.map((node) => {
           const Icon = node.icon;
           return (
             <div
               key={node.name}
-              className={`rounded-xl border p-3 transition ${
+              className={`flex min-h-[88px] flex-col justify-between rounded-xl border p-2.5 transition ${
                 node.active
-                  ? 'border-gold bg-amber-50/40 shadow-sm'
-                  : 'border-slate-200 bg-canvas/70'
+                  ? 'border-gold bg-amber-50/50 shadow-sm'
+                  : 'border-slate-200 bg-canvas/80'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-1">
                 <span
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${
+                  className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
                     node.active
                       ? 'bg-navy text-gold'
-                      : 'bg-white text-slate-500 border border-slate-200'
+                      : 'border border-slate-200 bg-white text-navy-secondary'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                  className={`rounded-full px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide ${
                     node.active
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-slate-200/80 text-slate-600'
@@ -93,7 +105,9 @@ export function EcosystemDiagram() {
                   {node.tag}
                 </span>
               </div>
-              <div className="mt-2.5 text-xs font-bold text-navy">{node.name}</div>
+              <div className="mt-2 text-[11px] font-bold leading-tight text-navy">
+                {node.name}
+              </div>
             </div>
           );
         })}

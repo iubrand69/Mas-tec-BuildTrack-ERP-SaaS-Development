@@ -7,7 +7,7 @@ export function Footer() {
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   return (
-    <footer id="contact" className="border-t border-slate-800 bg-navy text-slate-300">
+    <footer id="contact" className="scroll-mt-20 border-t border-slate-800 bg-navy text-slate-300">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="space-y-3 md:col-span-2">
           <div className="flex items-center gap-3">
