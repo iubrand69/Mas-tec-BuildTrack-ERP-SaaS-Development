@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { ThemeSelector } from '@/components/ThemeContext';
 
 const HERO_TRUST = [
   'Complete Construction Management',
@@ -282,11 +283,10 @@ export default function DemoLandingPage() {
   return (
     <div
       id="top"
-      data-theme-lock="light"
-      className="min-h-screen scroll-smooth bg-white text-slate-900"
+      className="min-h-screen scroll-smooth bg-white text-slate-900 dark:bg-[#0b1120] dark:text-slate-100"
     >
       {/* Sticky Enterprise Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -296,44 +296,45 @@ export default function DemoLandingPage() {
               className="h-9 w-auto object-contain"
             />
             <div>
-              <div className="text-sm font-bold tracking-tight text-slate-950">
+              <div className="text-sm font-bold tracking-tight text-slate-950 dark:text-slate-100">
                 MasTec BuildTrack ERP
               </div>
-              <div className="hidden text-[11px] font-medium text-slate-500 sm:block">
+              <div className="hidden text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:block">
                 Construction Management SaaS
               </div>
             </div>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 lg:flex">
-            <a href="#top" className="transition hover:text-slate-950">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300 lg:flex">
+            <a href="#top" className="transition hover:text-slate-950 dark:hover:text-white">
               Home
             </a>
-            <a href="#features" className="transition hover:text-slate-950">
+            <a href="#features" className="transition hover:text-slate-950 dark:hover:text-white">
               Features
             </a>
-            <a href="#modules" className="transition hover:text-slate-950">
+            <a href="#modules" className="transition hover:text-slate-950 dark:hover:text-white">
               Modules
             </a>
-            <a href="#how-it-works" className="transition hover:text-slate-950">
+            <a href="#how-it-works" className="transition hover:text-slate-950 dark:hover:text-white">
               How It Works
             </a>
-            <a href="#contact" className="transition hover:text-slate-950">
+            <a href="#contact" className="transition hover:text-slate-950 dark:hover:text-white">
               Contact
             </a>
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
+          <div className="hidden items-center gap-2.5 lg:flex">
+            <ThemeSelector variant="segmented" />
             <a
               href="tel:+919311004411"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950"
+              className="hidden items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white xl:inline-flex"
             >
-              <Phone className="h-3.5 w-3.5 text-amber-600" />
+              <Phone className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               +91 93110 04411
             </a>
             <a
               href="#demo-form"
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
             >
               Request Demo
             </a>
@@ -346,40 +347,43 @@ export default function DemoLandingPage() {
             </Link>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <ThemeSelector variant="segmented" />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {/* Collapsible Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
-            <nav className="flex flex-col space-y-2.5 text-sm font-medium text-slate-700">
-              <a href="#top" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950">
+          <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900 lg:hidden">
+            <nav className="flex flex-col space-y-2.5 text-sm font-medium text-slate-700 dark:text-slate-200">
+              <a href="#top" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950 dark:hover:text-white">
                 Home
               </a>
-              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950">
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950 dark:hover:text-white">
                 Features
               </a>
-              <a href="#modules" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950">
+              <a href="#modules" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950 dark:hover:text-white">
                 Modules
               </a>
-              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950">
+              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950 dark:hover:text-white">
                 How It Works
               </a>
-              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950">
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="py-1 hover:text-slate-950 dark:hover:text-white">
                 Contact
               </a>
               <div className="flex flex-col gap-2 pt-2">
                 <a
                   href="#demo-form"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg border border-slate-300 px-4 py-2.5 text-center text-xs font-semibold text-slate-800"
+                  className="rounded-lg border border-slate-300 px-4 py-2.5 text-center text-xs font-semibold text-slate-800 dark:border-slate-700 dark:text-slate-100"
                 >
                   Request a Free Demo
                 </a>
@@ -396,38 +400,38 @@ export default function DemoLandingPage() {
       </header>
 
       {/* Two-Column Hero Section */}
-      <section className="border-b border-slate-200/80 bg-[#faf9f6] py-14 lg:py-20">
+      <section className="border-b border-slate-200/80 bg-[#faf9f6] py-14 dark:border-slate-800 dark:bg-[#0f172a] lg:py-20">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-800">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-amber-800 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300">
               Construction Management Software
             </div>
-            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-950 sm:text-4xl lg:text-[42px]">
+            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-950 dark:text-slate-100 sm:text-4xl lg:text-[42px]">
               Manage Every Construction Project. From Foundation to Final Handover.
             </h1>
-            <p className="text-base leading-relaxed text-slate-600">
+            <p className="text-base leading-relaxed text-slate-600 dark:text-slate-300">
               One powerful platform for construction estimation, BOQ calculations, KSRB rates,
               procurement, labour management, turnkey quotations, accounting and site operations.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href="#demo-form"
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800"
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 dark:bg-amber-500 dark:text-slate-950 dark:hover:bg-amber-400"
               >
                 Request a Free Demo
                 <ArrowRight className="h-4 w-4" />
               </a>
               <Link
                 href="/login"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               >
                 Explore BuildTrack ERP
               </Link>
             </div>
             <div className="space-y-2.5 pt-2">
               {HERO_TRUST.map((t) => (
-                <div key={t} className="flex items-center gap-2.5 text-sm font-medium text-slate-700">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-600" />
+                <div key={t} className="flex items-center gap-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <span>{t}</span>
                 </div>
               ))}
@@ -436,8 +440,8 @@ export default function DemoLandingPage() {
 
           {/* Right: Illustrative BuildTrack ERP Dashboard Preview */}
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-5 py-3 text-white">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-950 px-5 py-3 text-white dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                   <span className="text-xs font-bold tracking-wide">
@@ -451,36 +455,36 @@ export default function DemoLandingPage() {
 
               <div className="space-y-4 p-5">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="text-[11px] font-medium text-slate-500">Active Projects</div>
-                    <div className="mt-1 text-lg font-bold text-slate-950">08 Sites</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Active Projects</div>
+                    <div className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">08 Sites</div>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="text-[11px] font-medium text-slate-500">Contract Value</div>
-                    <div className="mt-1 text-lg font-bold text-slate-950">₹4.85 Cr</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Contract Value</div>
+                    <div className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">₹4.85 Cr</div>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="text-[11px] font-medium text-slate-500">Site Expenses</div>
-                    <div className="mt-1 text-lg font-bold text-slate-950">₹1.12 Cr</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Site Expenses</div>
+                    <div className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">₹1.12 Cr</div>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="text-[11px] font-medium text-slate-500">Labour Payments</div>
-                    <div className="mt-1 text-lg font-bold text-slate-950">₹64.50 L</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Labour Payments</div>
+                    <div className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">₹64.50 L</div>
                   </div>
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="text-[11px] font-medium text-slate-500">Material Purchases</div>
-                    <div className="mt-1 text-lg font-bold text-slate-950">₹1.48 Cr</div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Material Purchases</div>
+                    <div className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">₹1.48 Cr</div>
                   </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                    <div className="text-[11px] font-medium text-amber-800">Overall Progress</div>
-                    <div className="mt-1 text-lg font-bold text-amber-700">68% Avg</div>
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-700/50 dark:bg-amber-950/30">
+                    <div className="text-[11px] font-medium text-amber-800 dark:text-amber-300">Overall Progress</div>
+                    <div className="mt-1 text-lg font-bold text-amber-700 dark:text-amber-400">68% Avg</div>
                   </div>
                 </div>
 
-                <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/70">
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-100">
                     <span>Project Execution Progress (Sample)</span>
-                    <span className="text-slate-500">Foundation → Handover</span>
+                    <span className="text-slate-500 dark:text-slate-400">Foundation → Handover</span>
                   </div>
                   {[
                     { name: 'Residential Tower A — RCC & Masonry', pct: 76 },
@@ -488,11 +492,11 @@ export default function DemoLandingPage() {
                     { name: 'Turnkey Villa Project — Handover Stage', pct: 92 },
                   ].map((proj) => (
                     <div key={proj.name} className="space-y-1">
-                      <div className="flex justify-between text-[11px] text-slate-600">
+                      <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300">
                         <span>{proj.name}</span>
-                        <span className="font-semibold text-slate-900">{proj.pct}%</span>
+                        <span className="font-semibold text-slate-900 dark:text-slate-100">{proj.pct}%</span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
                         <div
                           className="h-full rounded-full bg-amber-500"
                           style={{ width: `${proj.pct}%` }}
@@ -508,21 +512,21 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Trust / Platform Capabilities Strip */}
-      <section className="border-b border-slate-200 bg-white py-8">
+      <section className="border-b border-slate-200 bg-white py-8 dark:border-slate-800 dark:bg-[#0b1120]">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-5 lg:px-8">
           {VALUE_PILLARS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.label}
-                className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5"
+                className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-900"
               >
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
                   <Icon className="h-4 w-4" />
                 </span>
                 <div>
-                  <div className="text-xs font-bold text-slate-900">{item.label}</div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">{item.sub}</div>
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{item.label}</div>
+                  <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{item.sub}</div>
                 </div>
               </div>
             );
@@ -531,10 +535,10 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Compact Demo Request Form Band */}
-      <section id="demo-form" className="border-b border-slate-200 bg-[#faf9f6] py-14">
+      <section id="demo-form" className="border-b border-slate-200 bg-[#faf9f6] py-14 dark:border-slate-800 dark:bg-[#0f172a]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-            <div className="border-b border-slate-200 bg-slate-950 px-6 py-5 text-white sm:flex sm:items-center sm:justify-between">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+            <div className="border-b border-slate-200 bg-slate-950 px-6 py-5 text-white dark:border-slate-800 sm:flex sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-bold">Request a Free Personalized Demo</h2>
                 <p className="mt-0.5 text-xs text-slate-300">
@@ -548,12 +552,12 @@ export default function DemoLandingPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4 p-6">
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
                   {error}
                 </div>
               )}
               {submittedMsg && (
-                <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800">
+                <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{submittedMsg}</span>
                 </div>
@@ -561,7 +565,7 @@ export default function DemoLandingPage() {
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Full Name *
                   </label>
                   <input
@@ -569,11 +573,11 @@ export default function DemoLandingPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Email Address
                   </label>
                   <input
@@ -581,11 +585,11 @@ export default function DemoLandingPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Mobile Number *
                   </label>
                   <input
@@ -595,11 +599,11 @@ export default function DemoLandingPage() {
                     value={mobile}
                     onChange={(e) => setMobile(e.target.value)}
                     placeholder="+91 98XXXXXXXX"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Company Name *
                   </label>
                   <input
@@ -607,11 +611,11 @@ export default function DemoLandingPage() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Your firm or contractor name"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     City *
                   </label>
                   <input
@@ -619,17 +623,17 @@ export default function DemoLandingPage() {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="City"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Business Type *
                   </label>
                   <select
                     value={demoFor}
                     onChange={(e) => setDemoFor(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 focus:border-amber-500 focus:bg-white focus:outline-none"
+                    className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-900 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                   >
                     <option value="Construction">Construction Contractor</option>
                     <option value="Turnkey Contracting">Turnkey Builder</option>
@@ -642,7 +646,7 @@ export default function DemoLandingPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Additional Requirements *
                 </label>
                 <textarea
@@ -651,14 +655,14 @@ export default function DemoLandingPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell us about your team size, active sites, or modules you want to see..."
-                  className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-800"
                 />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   Or call directly at{' '}
-                  <a href="tel:+919311004411" className="font-semibold text-slate-800 hover:underline">
+                  <a href="tel:+919311004411" className="font-semibold text-slate-800 hover:underline dark:text-slate-200">
                     +91 93110 04411
                   </a>
                 </span>
@@ -677,16 +681,16 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Modules Grid */}
-      <section id="modules" className="bg-white py-16">
+      <section id="modules" className="bg-white py-16 dark:bg-[#0b1120]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-amber-700">
+            <div className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
               Complete ERP Suite
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-slate-100 sm:text-3xl">
               12 Integrated Modules Built for Construction Teams
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               Every module shares one verified PostgreSQL database with multi-tenant isolation.
             </p>
           </div>
@@ -697,13 +701,13 @@ export default function DemoLandingPage() {
               return (
                 <div
                   key={m.name}
-                  className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md"
+                  className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-amber-500/60"
                 >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700 transition group-hover:bg-amber-500 group-hover:text-slate-950">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-700 transition group-hover:bg-amber-500 group-hover:text-slate-950 dark:bg-amber-950/40 dark:text-amber-400">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-3.5 text-sm font-bold text-slate-950">{m.name}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{m.desc}</p>
+                  <h3 className="mt-3.5 text-sm font-bold text-slate-950 dark:text-slate-100">{m.name}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{m.desc}</p>
                 </div>
               );
             })}
@@ -712,13 +716,13 @@ export default function DemoLandingPage() {
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" className="border-y border-slate-200 bg-[#faf9f6] py-16">
+      <section id="how-it-works" className="border-y border-slate-200 bg-[#faf9f6] py-16 dark:border-slate-800 dark:bg-[#0f172a]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-amber-700">
+            <div className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
               How It Works
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-slate-100 sm:text-3xl">
               From Onboarding to Final Handover in 4 Clear Steps
             </h2>
           </div>
@@ -727,13 +731,13 @@ export default function DemoLandingPage() {
             {WORKFLOW_STEPS.map((w) => (
               <div
                 key={w.step}
-                className="relative rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="relative rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-xs font-bold text-amber-400">
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-xs font-bold text-amber-400 dark:bg-amber-500 dark:text-slate-950">
                   {w.step}
                 </div>
-                <h3 className="mt-4 text-sm font-bold text-slate-950">{w.title}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">{w.desc}</p>
+                <h3 className="mt-4 text-sm font-bold text-slate-950 dark:text-slate-100">{w.title}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{w.desc}</p>
               </div>
             ))}
           </div>
@@ -741,16 +745,16 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Full-Width Product Preview Showcase */}
-      <section className="bg-white py-16">
+      <section className="bg-white py-16 dark:bg-[#0b1120]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-amber-700">
+            <div className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
               Product Showcase
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-slate-100 sm:text-3xl">
               Explore BuildTrack ERP Screens
             </h2>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               Illustrative screen previews representing actual BuildTrack ERP workflows.
             </p>
           </div>
@@ -763,8 +767,8 @@ export default function DemoLandingPage() {
                 onClick={() => setActivePreviewId(s.id)}
                 className={`rounded-lg px-4 py-2 text-xs font-semibold transition ${
                   activePreviewId === s.id
-                    ? 'bg-slate-950 text-white'
-                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-slate-950 text-white dark:bg-amber-500 dark:text-slate-950'
+                    : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 {s.title}
@@ -772,22 +776,22 @@ export default function DemoLandingPage() {
             ))}
           </div>
 
-          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-slate-700">
               <div>
-                <h3 className="text-base font-bold text-slate-950">{activePreview.title}</h3>
-                <p className="text-xs text-slate-600">{activePreview.caption}</p>
+                <h3 className="text-base font-bold text-slate-950 dark:text-slate-100">{activePreview.title}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{activePreview.caption}</p>
               </div>
-              <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600">
+              <span className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 Illustrative Sample Data
               </span>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {activePreview.stats.map((st) => (
-                <div key={st.label} className="rounded-xl border border-slate-200 bg-white p-4">
-                  <div className="text-xs text-slate-500">{st.label}</div>
-                  <div className="mt-1 text-xl font-bold text-slate-950">{st.value}</div>
+                <div key={st.label} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">{st.label}</div>
+                  <div className="mt-1 text-xl font-bold text-slate-950 dark:text-slate-100">{st.value}</div>
                 </div>
               ))}
             </div>
@@ -796,10 +800,10 @@ export default function DemoLandingPage() {
               {activePreview.rows.map((row) => (
                 <div
                   key={row}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700"
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <span>{row}</span>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 </div>
               ))}
             </div>
@@ -808,13 +812,13 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Why BuildTrack ERP */}
-      <section id="features" className="border-t border-slate-200 bg-[#faf9f6] py-16">
+      <section id="features" className="border-t border-slate-200 bg-[#faf9f6] py-16 dark:border-slate-800 dark:bg-[#0f172a]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-amber-700">
+            <div className="text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
               Why BuildTrack ERP
             </div>
-            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-extrabold text-slate-950 dark:text-slate-100 sm:text-3xl">
               Built for Accuracy, Accountability, and Scale
             </h2>
           </div>
@@ -825,13 +829,13 @@ export default function DemoLandingPage() {
               return (
                 <div
                   key={f.title}
-                  className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                  className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-amber-400">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-950 text-amber-400 dark:bg-amber-500/15">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <h3 className="mt-4 text-sm font-bold text-slate-950">{f.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{f.desc}</p>
+                  <h3 className="mt-4 text-sm font-bold text-slate-950 dark:text-slate-100">{f.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{f.desc}</p>
                 </div>
               );
             })}
@@ -920,20 +924,20 @@ export default function DemoLandingPage() {
       {/* Privacy / Terms Modal */}
       {legalModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
               <h3 className="text-base font-bold">
                 {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
               </h3>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-4 space-y-3 text-xs leading-relaxed text-slate-600">
+            <div className="mt-4 space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {legalModal === 'privacy' ? (
                 <>
                   <p>
