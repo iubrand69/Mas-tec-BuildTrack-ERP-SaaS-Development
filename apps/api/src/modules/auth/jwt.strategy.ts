@@ -40,8 +40,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     ) {
       throw new UnauthorizedException('Session expired due to password update');
     }
-    if (user.company && user.company.status === 'SUSPENDED' && !user.isSuperAdmin) {
-      throw new UnauthorizedException('Company subscription is suspended');
+    if (user.company && !user.isSuperAdmin) {
+      if (user.company.status === 'SUSPENDED') {
+        throw new UnauthorizedException('Company subscription is suspended');
+      }
+      if (user.company.status === 'PENDING_APPROVAL') {
+        throw new UnauthorizedException('Company registration is awaiting SaaS administrator approval');
+      }
+      if (user.company.status === 'REJECTED') {
+        throw new UnauthorizedException('Company registration was rejected');
+      }
     }
 
     return {

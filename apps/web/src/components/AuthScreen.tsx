@@ -10,6 +10,7 @@ export function AuthScreen() {
   const { login, registerCompany } = useAuth();
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
   const [error, setError] = useState<string | null>(null);
+  const [registerNotice, setRegisterNotice] = useState<string | null>(null);
   const [forgotSuccess, setForgotSuccess] = useState<string | null>(null);
   const [smtpWarning, setSmtpWarning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -71,9 +72,10 @@ export function AuthScreen() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setRegisterNotice(null);
     setSubmitting(true);
     try {
-      await registerCompany({
+      const res = await registerCompany({
         companyName,
         companyCode,
         gstin: gstin || undefined,
@@ -83,6 +85,12 @@ export function AuthScreen() {
         adminEmail,
         adminPassword,
       });
+      if (res?.pendingApproval) {
+        setRegisterNotice(
+          res.message ||
+            'Your company registration has been submitted successfully. Your account is awaiting SaaS administrator approval.',
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Company registration failed');
     } finally {
@@ -179,6 +187,13 @@ export function AuthScreen() {
           {error && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
+            </div>
+          )}
+
+          {registerNotice && (
+            <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{registerNotice}</span>
             </div>
           )}
 

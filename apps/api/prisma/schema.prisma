@@ -8,9 +8,11 @@ datasource db {
 }
 
 enum CompanyStatus {
+  PENDING_APPROVAL
   TRIAL
   ACTIVE
   SUSPENDED
+  REJECTED
 }
 
 enum IndustryType {
@@ -317,15 +319,20 @@ model SaasPlan {
   id               String             @id @default(uuid())
   code             String             @unique
   name             String
+  description      String?
   monthlyPrice     Decimal            @db.Decimal(12, 2)
   quarterlyPrice   Decimal?           @db.Decimal(12, 2)
   halfYearlyPrice  Decimal?           @db.Decimal(12, 2)
   annualPrice      Decimal?           @db.Decimal(12, 2)
   trialDays        Int                @default(14)
   storageLimitMb   Int                @default(5120)
+  maxFileSizeMb    Int                @default(10)
   maxUsers         Int
   maxProjects      Int
   features         Json               @default("{}")
+  apiAccess        Boolean            @default(false)
+  supportLevel     String             @default("STANDARD")
+  gracePeriodDays  Int                @default(7)
   requiresApproval Boolean            @default(true)
   requiresPayment  Boolean            @default(true)
   isActive         Boolean            @default(true)
@@ -361,6 +368,12 @@ model Company {
   status                  CompanyStatus @default(ACTIVE)
   planId                  String?
   plan                    SaasPlan?     @relation(fields: [planId], references: [id])
+  approvedAt              DateTime?
+  approvedByUserId        String?
+  rejectionReason         String?
+  suspensionReason        String?
+  suspendedAt             DateTime?
+  suspendedByUserId       String?
   createdAt               DateTime      @default(now())
   updatedAt               DateTime      @updatedAt
 
@@ -435,6 +448,7 @@ model Company {
   saasSubscriptions     SaasSubscription[]
   saasPayments          SaasPaymentRecord[]
   supportRequests       SaasSupportRequest[]
+  notifications         SaasNotification[]
 }
 
 model Role {
@@ -3078,13 +3092,16 @@ enum BillingCycle {
 enum SaasPaymentStatus {
   PENDING
   VERIFIED
+  REJECTED
   FAILED
   REFUNDED
+  PARTIALLY_PAID
 }
 
 enum SupportRequestStatus {
   OPEN
   IN_PROGRESS
+  WAITING_FOR_CUSTOMER
   RESOLVED
   CLOSED
 }
@@ -3125,41 +3142,63 @@ model SaasSubscription {
 }
 
 model SaasPaymentRecord {
-  id               String            @id @default(uuid())
-  subscriptionId   String
-  subscription     SaasSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
-  companyId        String
-  company          Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  amount           Decimal           @db.Decimal(12, 2)
-  currency         String            @default("INR")
-  billingCycle     BillingCycle      @default(MONTHLY)
-  paymentMethod    String            @default("BANK_TRANSFER")
-  referenceNo      String?
-  status           SaasPaymentStatus @default(PENDING)
-  paidAt           DateTime?
-  verifiedByUserId String?
-  verifiedAt       DateTime?
-  notes            String?
-  createdAt        DateTime          @default(now())
+  id                String            @id @default(uuid())
+  subscriptionId    String
+  subscription      SaasSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  companyId         String
+  company           Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  expectedAmount    Decimal?          @db.Decimal(12, 2)
+  amount            Decimal           @db.Decimal(12, 2)
+  currency          String            @default("INR")
+  billingCycle      BillingCycle      @default(MONTHLY)
+  paymentMethod     String            @default("BANK_TRANSFER")
+  referenceNo       String?
+  proofUrl          String?
+  proofFileName     String?
+  status            SaasPaymentStatus @default(PENDING)
+  paidAt            DateTime?
+  submittedByUserId String?
+  verifiedByUserId  String?
+  verifiedAt        DateTime?
+  rejectionReason   String?
+  notes             String?
+  createdAt         DateTime          @default(now())
 
   @@index([companyId, status])
   @@index([subscriptionId, status])
 }
 
 model SaasSupportRequest {
-  id              String               @id @default(uuid())
-  companyId       String
-  company         Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  createdByUserId String?
-  subject         String
-  description     String
-  priority        SupportPriority      @default(MEDIUM)
-  status          SupportRequestStatus @default(OPEN)
-  adminNotes      String?
-  resolvedAt      DateTime?
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id               String               @id @default(uuid())
+  companyId        String
+  company          Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdByUserId  String?
+  assignedToUserId String?
+  category         String               @default("BILLING")
+  subject          String
+  description      String
+  priority         SupportPriority      @default(MEDIUM)
+  status           SupportRequestStatus @default(OPEN)
+  adminNotes       String?
+  resolvedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
 
   @@index([companyId, status])
   @@index([status, priority])
+}
+
+model SaasNotification {
+  id        String   @id @default(uuid())
+  companyId String?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  audience  String   @default("SAAS_ADMIN")
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([audience, isRead, createdAt])
+  @@index([companyId, isRead, createdAt])
 }

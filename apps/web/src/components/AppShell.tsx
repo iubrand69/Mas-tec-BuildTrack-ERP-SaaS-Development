@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardList,
+  CreditCard,
   FileText,
   Hammer,
   HardHat,
@@ -83,6 +84,7 @@ const NAV_ITEMS_AFTER = [
   { href: '/service-invoices', label: 'Service Invoicing', icon: FileText, superAdminOnly: false },
   { href: '/accounting', label: 'Accounting & Audit', icon: Scale, superAdminOnly: false },
   { href: '/company', label: 'Company, Users & RBAC', icon: Building2, superAdminOnly: false },
+  { href: '/subscription', label: 'Subscription & Billing', icon: CreditCard, superAdminOnly: false },
   { href: '/settings', label: 'Profile & Appearance', icon: Palette, superAdminOnly: false },
   { href: '/saas', label: 'SaaS Platform Admin', icon: ShieldCheck, superAdminOnly: true },
 ];

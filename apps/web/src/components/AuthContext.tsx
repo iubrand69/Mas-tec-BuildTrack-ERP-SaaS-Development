@@ -35,7 +35,9 @@ interface AuthContextValue {
   user: UserSession | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  registerCompany: (payload: Record<string, unknown>) => Promise<void>;
+  registerCompany: (
+    payload: Record<string, unknown>,
+  ) => Promise<{ pendingApproval?: boolean; message?: string }>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   applyAuthSession: (accessToken: string, updatedUser: UserSession) => void;
@@ -94,16 +96,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const registerCompany = async (payload: Record<string, unknown>) => {
-    const res = await apiFetch<{ accessToken: string; user: UserSession }>(
-      '/auth/register-company',
-      {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      },
-    );
-    setStoredToken(res.accessToken);
-    setUser(res.user);
-    await syncWithAccount(res.user.themePreference, true);
+    const res = await apiFetch<{
+      accessToken?: string;
+      user?: UserSession;
+      pendingApproval?: boolean;
+      message?: string;
+    }>('/auth/register-company', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (res.accessToken && res.user) {
+      setStoredToken(res.accessToken);
+      setUser(res.user);
+      await syncWithAccount(res.user.themePreference, true);
+    }
+    return { pendingApproval: res.pendingApproval, message: res.message };
   };
 
   const logout = () => {

@@ -190,6 +190,57 @@ export class SaasController {
     return this.saasService.getPlatformOverview();
   }
 
+  @Get('dashboard')
+  dashboard() {
+    return this.saasService.getPlatformOverview();
+  }
+
+  @Get('companies')
+  listCompanies(
+    @Query('status') status?: CompanyStatus,
+    @Query('search') search?: string,
+  ) {
+    return this.saasService.listCompanies(status, search);
+  }
+
+  @Post('companies/:id/approve')
+  approveCompany(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body()
+    body: {
+      planId?: string;
+      billingCycle?: BillingCycle;
+      activateTrial?: boolean;
+      trialDays?: number;
+    },
+  ) {
+    return this.saasService.approveCompany(user.userId, id, body);
+  }
+
+  @Post('companies/:id/reject')
+  rejectCompany(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { reason: string },
+  ) {
+    return this.saasService.rejectCompany(user.userId, id, body.reason);
+  }
+
+  @Post('companies/:id/suspend')
+  suspendCompany(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { reason: string },
+  ) {
+    return this.saasService.suspendCompany(user.userId, id, body.reason);
+  }
+
+  @Post('companies/:id/reactivate')
+  reactivateCompany(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.saasService.reactivateCompany(user.userId, id);
+  }
+
   @Get('users')
   listUsers(@Query('search') search?: string) {
     return this.saasService.listUsers(search);
@@ -303,11 +354,71 @@ export class SaasController {
     return this.saasService.updateSupportRequest(user.userId, id, body);
   }
 
+  @Post('plans/:id/duplicate')
+  duplicatePlan(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.saasService.duplicatePlan(user.userId, id);
+  }
+
+  @Post('plans/:id/archive')
+  archivePlan(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.saasService.archivePlan(user.userId, id);
+  }
+
   @Get('audit-logs')
   listAuditLogs(
     @Query('companyId') companyId?: string,
     @Query('limit') limit?: string,
   ) {
     return this.saasService.listAuditLogs(companyId, limit ? Number(limit) : 100);
+  }
+
+  @Post('subscriptions/:id/activate')
+  activateSubscription(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.saasService.updateSubscription(user.userId, id, { status: 'ACTIVE' });
+  }
+
+  @Post('subscriptions/:id/cancel')
+  cancelSubscription(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { notes?: string },
+  ) {
+    return this.saasService.updateSubscription(user.userId, id, {
+      status: 'CANCELLED',
+      notes: body?.notes,
+    });
+  }
+
+  @Post('subscriptions/expire-due')
+  expireDueSubscriptions(@CurrentUser() user: AuthUser) {
+    return this.saasService.expireDueSubscriptions(user.userId);
+  }
+
+  @Post('payments/:id/verify')
+  verifyPayment(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { notes?: string },
+  ) {
+    return this.saasService.verifyPayment(user.userId, id, body?.notes);
+  }
+
+  @Post('payments/:id/reject')
+  rejectPayment(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { reason: string },
+  ) {
+    return this.saasService.rejectPayment(user.userId, id, body.reason);
+  }
+
+  @Get('notifications')
+  listNotifications() {
+    return this.saasService.listNotifications('SAAS_ADMIN');
+  }
+
+  @Patch('notifications/:id/read')
+  markNotificationRead(@Param('id') id: string) {
+    return this.saasService.markNotificationRead(id);
   }
 }

@@ -89,7 +89,7 @@ export class AuthService {
           logoUrl: '/mastec-logo.png',
           currency: 'INR',
           financialYearStartMonth: 4,
-          status: 'ACTIVE',
+          status: 'PENDING_APPROVAL',
           planId: plan?.id ?? null,
         },
       });
@@ -166,18 +166,49 @@ export class AuthService {
           entityType: 'Company',
           entityId: company.id,
           action: 'REGISTERED',
-          afterData: { code: company.code, name: company.name, adminEmail: adminUser.email },
+          afterData: { code: company.code, name: company.name, adminEmail: adminUser.email, status: 'PENDING_APPROVAL' },
         },
         tx,
       );
 
+      if (plan) {
+        await tx.saasSubscription.create({
+          data: {
+            companyId: company.id,
+            planId: plan.id,
+            billingCycle: 'MONTHLY',
+            status: 'PENDING_APPROVAL',
+            trialDays: plan.trialDays,
+            storageLimitMb: plan.storageLimitMb,
+            approvalRequired: true,
+            paymentRequired: plan.requiresPayment,
+          },
+        });
+      }
+
+      await tx.saasNotification.create({
+        data: {
+          companyId: company.id,
+          audience: 'SAAS_ADMIN',
+          type: 'COMPANY_REGISTERED',
+          title: `New Company Registration: ${company.name} (${company.code})`,
+          message: `${adminUser.fullName} (${adminUser.email}) registered ${company.name}. Awaiting SaaS administrator approval.`,
+        },
+      });
+
       return { company, adminUser };
     });
 
-    const accessToken = this.signToken(result.adminUser);
     return {
-      accessToken,
-      user: this.serializeUser(result.adminUser, result.company),
+      pendingApproval: true,
+      message:
+        'Your company registration has been submitted successfully. Your account is awaiting SaaS administrator approval.',
+      company: {
+        id: result.company.id,
+        code: result.company.code,
+        name: result.company.name,
+        status: result.company.status,
+      },
     };
     } catch (err: any) {
       if (err instanceof HttpException) {
@@ -209,8 +240,22 @@ export class AuthService {
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Invalid credentials');
     }
-    if (user.company && user.company.status === 'SUSPENDED' && !user.isSuperAdmin) {
-      throw new UnauthorizedException('Company account is suspended. Contact platform support.');
+    if (user.company && !user.isSuperAdmin) {
+      if (user.company.status === 'PENDING_APPROVAL') {
+        throw new UnauthorizedException(
+          'Your company registration is awaiting SaaS administrator approval.',
+        );
+      }
+      if (user.company.status === 'REJECTED') {
+        throw new UnauthorizedException(
+          'Your company registration was not approved. Contact platform support.',
+        );
+      }
+      if (user.company.status === 'SUSPENDED') {
+        throw new UnauthorizedException(
+          'Company account is suspended. Contact platform support.',
+        );
+      }
     }
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash);

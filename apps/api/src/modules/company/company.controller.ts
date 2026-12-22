@@ -213,4 +213,75 @@ export class CompanyController {
   sendSmtpTestEmail(@Body() body: SendTestEmailDto) {
     return this.mailService.sendTestEmail(body.to.trim());
   }
+
+  @Get('subscription')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_READ)
+  getSubscriptionOverview(@CurrentUser() user: AuthUser) {
+    return this.companyService.getSubscriptionOverview(user.companyId!);
+  }
+
+  @Post('subscription/renew')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_WRITE)
+  requestSubscriptionRenewal(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      planId: string;
+      billingCycle: 'MONTHLY' | 'QUARTERLY' | 'HALF_YEARLY' | 'ANNUAL';
+      notes?: string;
+    },
+  ) {
+    return this.companyService.requestSubscriptionRenewalOrChange(
+      user.companyId!,
+      user.userId,
+      body,
+    );
+  }
+
+  @Post('payments/submit')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_WRITE)
+  submitPaymentProof(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      subscriptionId: string;
+      amount: number;
+      paymentMethod: string;
+      referenceNo: string;
+      proofFileName?: string;
+      notes?: string;
+    },
+  ) {
+    return this.companyService.submitPaymentProof(user.companyId!, user.userId, body);
+  }
+
+  @Get('support')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_READ)
+  listCompanySupport(@CurrentUser() user: AuthUser) {
+    return this.companyService.listCompanySupport(user.companyId!);
+  }
+
+  @Post('support')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_READ)
+  createCompanySupport(
+    @CurrentUser() user: AuthUser,
+    @Body()
+    body: {
+      category?: string;
+      subject: string;
+      description: string;
+      priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    },
+  ) {
+    return this.companyService.createCompanySupport(user.companyId!, user.userId, body);
+  }
+
+  @Patch('notifications/:id/read')
+  @RequirePermissions(Permission.COMPANY_SETTINGS_READ)
+  markCompanyNotificationRead(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ) {
+    return this.companyService.markCompanyNotificationRead(user.companyId!, id);
+  }
 }

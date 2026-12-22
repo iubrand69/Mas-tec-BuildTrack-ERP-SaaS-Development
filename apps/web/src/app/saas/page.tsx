@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
+  Bell,
   Building2,
   CheckCircle2,
+  Copy,
   CreditCard,
   FileText,
   HardDrive,
@@ -15,17 +17,20 @@ import {
   ShieldCheck,
   Sliders,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { apiFetch, formatINR } from '@/lib/api';
 import { useAuth } from '@/components/AuthContext';
 
 type TabKey =
   | 'overview'
+  | 'companies'
   | 'users'
   | 'plans'
   | 'subscriptions'
   | 'payments'
   | 'support'
+  | 'notifications'
   | 'audit';
 
 type SubscriptionStatus =
@@ -98,6 +103,8 @@ export default function SaasAdminPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<any>(null);
+  const [companiesList, setCompaniesList] = useState<any[]>([]);
+  const [companyStatusFilter, setCompanyStatusFilter] = useState('');
   const [usersList, setUsersList] = useState<any[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [plans, setPlans] = useState<any[]>([]);
@@ -105,6 +112,7 @@ export default function SaasAdminPage() {
   const [subStatusFilter, setSubStatusFilter] = useState<string>('');
   const [payments, setPayments] = useState<any[]>([]);
   const [supportRequests, setSupportRequests] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   // Create Plan form
@@ -158,8 +166,11 @@ export default function SaasAdminPage() {
     setLoading(true);
     setError(null);
     try {
-      const [ov, pl, us, subs, pays, sups, logs] = await Promise.all([
+      const [ov, comps, pl, us, subs, pays, sups, notifs, logs] = await Promise.all([
         apiFetch<any>('/saas/overview'),
+        apiFetch<any[]>(
+          `/saas/companies${companyStatusFilter ? `?status=${encodeURIComponent(companyStatusFilter)}` : ''}`,
+        ),
         apiFetch<any[]>('/saas/plans'),
         apiFetch<any[]>(`/saas/users${userSearch ? `?search=${encodeURIComponent(userSearch)}` : ''}`),
         apiFetch<any[]>(
@@ -167,14 +178,17 @@ export default function SaasAdminPage() {
         ),
         apiFetch<any[]>('/saas/payments'),
         apiFetch<any[]>('/saas/support'),
+        apiFetch<any[]>('/saas/notifications'),
         apiFetch<any[]>('/saas/audit-logs?limit=100'),
       ]);
       setOverview(ov);
+      setCompaniesList(comps);
       setPlans(pl);
       setUsersList(us);
       setSubscriptions(subs);
       setPayments(pays);
       setSupportRequests(sups);
+      setNotifications(notifs);
       setAuditLogs(logs);
 
       if (!subCompanyId && ov?.companies?.length) {
@@ -192,7 +206,7 @@ export default function SaasAdminPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.isSuperAdmin, userSearch, subStatusFilter, subCompanyId, subPlanId, paySubId]);
+  }, [user?.isSuperAdmin, companyStatusFilter, userSearch, subStatusFilter, subCompanyId, subPlanId, paySubId]);
 
   useEffect(() => {
     void loadAll();
@@ -224,13 +238,16 @@ export default function SaasAdminPage() {
     }
   };
 
+  const unreadNotifs = notifications.filter((n) => !n.isRead).length;
   const tabs: Array<{ id: TabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'overview', label: 'Overview & Usage', icon: Activity },
+    { id: 'overview', label: 'SaaS Dashboard', icon: Activity },
+    { id: 'companies', label: `Registrations & Tenants (${companiesList.length})`, icon: Building2 },
     { id: 'users', label: `Users (${usersList.length})`, icon: Users },
     { id: 'plans', label: `Plans (${plans.length})`, icon: Sliders },
     { id: 'subscriptions', label: `Subscriptions (${subscriptions.length})`, icon: ShieldCheck },
     { id: 'payments', label: `Payments (${payments.length})`, icon: CreditCard },
     { id: 'support', label: `Support (${supportRequests.length})`, icon: LifeBuoy },
+    { id: 'notifications', label: `Notifications (${unreadNotifs})`, icon: Bell },
     { id: 'audit', label: 'Audit Logs', icon: FileText },
   ];
 
@@ -412,6 +429,177 @@ export default function SaasAdminPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 1B: COMPANY REGISTRATIONS & TENANT APPROVALS */}
+      {tab === 'companies' && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-bold text-slate-900 dark:text-slate-100">
+              Company Registrations &amp; Account Lifecycle
+            </h2>
+            <select
+              value={companyStatusFilter}
+              onChange={(e) => setCompanyStatusFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+            >
+              <option value="">All Statuses</option>
+              <option value="PENDING_APPROVAL">Pending Approval</option>
+              <option value="TRIAL">Trial</option>
+              <option value="ACTIVE">Active</option>
+              <option value="SUSPENDED">Suspended</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 uppercase text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                <tr>
+                  <th className="py-2 pr-3">Company</th>
+                  <th className="py-2 pr-3">Admin</th>
+                  <th className="py-2 pr-3">GSTIN / City</th>
+                  <th className="py-2 pr-3">Plan / Registered</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 text-right">Governance Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {companiesList.map((c) => {
+                  const admin = c.users?.[0];
+                  return (
+                    <tr key={c.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100">{c.name}</div>
+                        <div className="font-mono text-slate-500">{c.code}</div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div>{admin?.fullName || '—'}</div>
+                        <div className="text-slate-500">{admin?.email || '—'}</div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div>{c.gstin || 'Unregistered'}</div>
+                        <div className="text-slate-500">{c.city || '—'}</div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div>{c.plan?.name || 'Default'}</div>
+                        <div className="text-slate-500">
+                          {new Date(c.createdAt).toLocaleDateString()}
+                        </div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className={`inline-block rounded-full border px-2 py-0.5 font-semibold ${statusBadgeClass(c.status)}`}>
+                          {c.status}
+                        </span>
+                        {(c.rejectionReason || c.suspensionReason) && (
+                          <div className="mt-1 max-w-[180px] truncate text-[11px] text-red-600 dark:text-red-400">
+                            {c.rejectionReason || c.suspensionReason}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {(c.status === 'PENDING_APPROVAL' || c.status === 'REJECTED') && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void runAction(
+                                    () =>
+                                      apiFetch(`/saas/companies/${c.id}/approve`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ activateTrial: false }),
+                                      }),
+                                    `Approved ${c.name}`,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 font-semibold text-white hover:bg-emerald-500"
+                              >
+                                <CheckCircle2 className="h-3 w-3" />
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void runAction(
+                                    () =>
+                                      apiFetch(`/saas/companies/${c.id}/approve`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ activateTrial: true, trialDays: 14 }),
+                                      }),
+                                    `Approved 14-day trial for ${c.name}`,
+                                  )
+                                }
+                                className="rounded border border-amber-500 px-2 py-1 font-semibold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                              >
+                                14d Trial
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = window.prompt(`Enter rejection reason for ${c.name}:`);
+                                  if (!reason?.trim()) return;
+                                  void runAction(
+                                    () =>
+                                      apiFetch(`/saas/companies/${c.id}/reject`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ reason: reason.trim() }),
+                                      }),
+                                    `Rejected ${c.name}`,
+                                  );
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-red-300 px-2 py-1 font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300"
+                              >
+                                <XCircle className="h-3 w-3" />
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {(c.status === 'ACTIVE' || c.status === 'TRIAL') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const reason = window.prompt(`Enter suspension reason for ${c.name}:`);
+                                if (!reason?.trim()) return;
+                                void runAction(
+                                  () =>
+                                    apiFetch(`/saas/companies/${c.id}/suspend`, {
+                                      method: 'POST',
+                                      body: JSON.stringify({ reason: reason.trim() }),
+                                    }),
+                                  `Suspended ${c.name}`,
+                                );
+                              }}
+                              className="rounded border border-red-300 px-2 py-1 font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300"
+                            >
+                              Suspend
+                            </button>
+                          )}
+                          {c.status === 'SUSPENDED' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void runAction(
+                                  () =>
+                                    apiFetch(`/saas/companies/${c.id}/reactivate`, {
+                                      method: 'POST',
+                                    }),
+                                  `Reactivated ${c.name}`,
+                                )
+                              }
+                              className="rounded bg-emerald-600 px-2 py-1 font-semibold text-white hover:bg-emerald-500"
+                            >
+                              Reactivate
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -666,11 +854,38 @@ export default function SaasAdminPage() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                   <span>
-                    Approval: {p.requiresApproval ? 'Required' : 'Optional'} • Payment: {p.requiresPayment ? 'Required' : 'Optional'}
+                    Approval: {p.requiresApproval ? 'Required' : 'Optional'} • Payment: {p.requiresPayment ? 'Required' : 'Optional'} • {p.isActive ? 'Active' : 'Archived'}
                   </span>
-                  <span>
-                    Tenants: {p._count?.companies ?? 0} • Subscriptions: {p._count?.subscriptions ?? 0}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span>
+                      Tenants: {p._count?.companies ?? 0} • Subs: {p._count?.subscriptions ?? 0}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void runAction(
+                          () => apiFetch(`/saas/plans/${p.id}/duplicate`, { method: 'POST' }),
+                          `Duplicated ${p.name}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Copy className="h-3 w-3" />
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void runAction(
+                          () => apiFetch(`/saas/plans/${p.id}/archive`, { method: 'POST' }),
+                          p.isActive ? `Archived ${p.name}` : `Restored ${p.name}`,
+                        )
+                      }
+                      className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      {p.isActive ? 'Archive' : 'Restore'}
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -749,18 +964,32 @@ export default function SaasAdminPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold text-slate-900 dark:text-slate-100">All Subscriptions</h2>
-              <select
-                value={subStatusFilter}
-                onChange={(e) => setSubStatusFilter(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
-              >
-                <option value="">All Statuses</option>
-                {Object.entries(SUBSCRIPTION_STATUS_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runAction(
+                      () => apiFetch('/saas/subscriptions/expire-due', { method: 'POST' }),
+                      'Subscription expiry & reminder sweep completed',
+                    )
+                  }
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  Run Expiry Sweep
+                </button>
+                <select
+                  value={subStatusFilter}
+                  onChange={(e) => setSubStatusFilter(e.target.value)}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <option value="">All Statuses</option>
+                  {Object.entries(SUBSCRIPTION_STATUS_LABELS).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -933,26 +1162,68 @@ export default function SaasAdminPage() {
                         </span>
                       </td>
                       <td className="py-2.5 text-right">
-                        <select
-                          aria-label="Update payment status"
-                          value={p.status}
-                          onChange={(e) =>
-                            void runAction(
-                              () =>
-                                apiFetch(`/saas/payments/${p.id}`, {
-                                  method: 'PATCH',
-                                  body: JSON.stringify({ status: e.target.value }),
-                                }),
-                              `Payment marked ${e.target.value}`,
-                            )
-                          }
-                          className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-800"
-                        >
-                          <option value="PENDING">PENDING</option>
-                          <option value="VERIFIED">VERIFIED</option>
-                          <option value="FAILED">FAILED</option>
-                          <option value="REFUNDED">REFUNDED</option>
-                        </select>
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {p.status === 'PENDING' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void runAction(
+                                    () =>
+                                      apiFetch(`/saas/payments/${p.id}/verify`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({}),
+                                      }),
+                                    'Payment verified',
+                                  )
+                                }
+                                className="rounded bg-emerald-600 px-2 py-1 font-semibold text-white hover:bg-emerald-500"
+                              >
+                                Verify
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const reason = window.prompt('Enter payment rejection reason:');
+                                  if (!reason?.trim()) return;
+                                  void runAction(
+                                    () =>
+                                      apiFetch(`/saas/payments/${p.id}/reject`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ reason: reason.trim() }),
+                                      }),
+                                    'Payment rejected',
+                                  );
+                                }}
+                                className="rounded border border-red-300 px-2 py-1 font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          <select
+                            aria-label="Update payment status"
+                            value={p.status}
+                            onChange={(e) =>
+                              void runAction(
+                                () =>
+                                  apiFetch(`/saas/payments/${p.id}`, {
+                                    method: 'PATCH',
+                                    body: JSON.stringify({ status: e.target.value }),
+                                  }),
+                                `Payment marked ${e.target.value}`,
+                              )
+                            }
+                            className="rounded border border-slate-300 px-2 py-1 dark:border-slate-700 dark:bg-slate-800"
+                          >
+                            <option value="PENDING">PENDING</option>
+                            <option value="VERIFIED">VERIFIED</option>
+                            <option value="REJECTED">REJECTED</option>
+                            <option value="PARTIALLY_PAID">PARTIALLY_PAID</option>
+                            <option value="FAILED">FAILED</option>
+                            <option value="REFUNDED">REFUNDED</option>
+                          </select>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1051,7 +1322,54 @@ export default function SaasAdminPage() {
         </div>
       )}
 
-      {/* TAB 7: AUDIT LOGS */}
+      {/* TAB 7: NOTIFICATIONS */}
+      {tab === 'notifications' && (
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="font-bold text-slate-900 dark:text-slate-100">
+            SaaS Platform Notifications
+          </h2>
+          {notifications.length === 0 && (
+            <div className="text-xs text-slate-500">No notifications yet.</div>
+          )}
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs ${
+                n.isRead
+                  ? 'border-slate-200 dark:border-slate-800'
+                  : 'border-amber-300 bg-amber-50/50 dark:border-amber-700/60 dark:bg-amber-950/20'
+              }`}
+            >
+              <div>
+                <div className="font-semibold text-slate-900 dark:text-slate-100">
+                  {n.title}{' '}
+                  <span className="ml-1 font-mono text-[10px] text-slate-500">({n.type})</span>
+                </div>
+                <div className="text-slate-600 dark:text-slate-300">{n.message}</div>
+                <div className="mt-0.5 text-[11px] text-slate-400">
+                  {new Date(n.createdAt).toLocaleString()}
+                </div>
+              </div>
+              {!n.isRead && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void runAction(
+                      () => apiFetch(`/saas/notifications/${n.id}/read`, { method: 'PATCH' }),
+                      'Notification marked as read',
+                    )
+                  }
+                  className="rounded border border-slate-300 px-2.5 py-1 font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                >
+                  Mark Read
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 8: AUDIT LOGS */}
       {tab === 'audit' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <h2 className="mb-3 font-bold text-slate-900 dark:text-slate-100">Platform Audit Logs (Latest 100)</h2>

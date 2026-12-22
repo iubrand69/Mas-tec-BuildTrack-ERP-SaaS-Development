@@ -806,6 +806,488 @@ export class SaasService {
     return updated;
   }
 
+  async listCompanies(status?: CompanyStatus, search?: string) {
+    const q = search?.trim();
+    return this.prisma.company.findMany({
+      where: {
+        ...(status ? { status } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { code: { contains: q, mode: 'insensitive' } },
+                { gstin: { contains: q, mode: 'insensitive' } },
+                { city: { contains: q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      include: {
+        plan: true,
+        users: {
+          take: 1,
+          orderBy: { createdAt: 'asc' },
+          select: { id: true, fullName: true, email: true, phone: true },
+        },
+        saasSubscriptions: {
+          include: { plan: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        _count: { select: { users: true, projects: true, sites: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async approveCompany(
+    actorUserId: string,
+    companyId: string,
+    dto: {
+      planId?: string;
+      billingCycle?: BillingCycle;
+      activateTrial?: boolean;
+      trialDays?: number;
+    } = {},
+  ) {
+    const company = await this.prisma.company.findUnique({
+      where: { id: companyId },
+      include: {
+        plan: true,
+        saasSubscriptions: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+    });
+    if (!company) throw new NotFoundException('Company not found');
+
+    const now = new Date();
+    const targetPlanId = dto.planId || company.planId;
+    const plan = targetPlanId
+      ? await this.prisma.saasPlan.findUnique({ where: { id: targetPlanId } })
+      : await this.prisma.saasPlan.findFirst({ where: { isActive: true }, orderBy: { monthlyPrice: 'asc' } });
+
+    const trialDays = dto.trialDays ?? plan?.trialDays ?? 14;
+    const latestSub = company.saasSubscriptions[0];
+    const activateTrial = Boolean(dto.activateTrial);
+    const nextCompanyStatus: CompanyStatus = activateTrial
+      ? 'TRIAL'
+      : plan && !plan.requiresPayment
+        ? 'ACTIVE'
+        : 'ACTIVE';
+
+    const updatedCompany = await this.prisma.$transaction(async (tx) => {
+      const comp = await tx.company.update({
+        where: { id: companyId },
+        data: {
+          status: nextCompanyStatus,
+          approvedAt: now,
+          approvedByUserId: actorUserId,
+          rejectionReason: null,
+          ...(plan ? { planId: plan.id } : {}),
+        },
+        include: { plan: true },
+      });
+
+      if (latestSub) {
+        const canActivateSub = activateTrial || !latestSub.paymentRequired || Boolean(latestSub.paymentVerifiedAt);
+        await tx.saasSubscription.update({
+          where: { id: latestSub.id },
+          data: {
+            approvedAt: now,
+            approvedByUserId: actorUserId,
+            ...(plan ? { planId: plan.id } : {}),
+            ...(dto.billingCycle ? { billingCycle: dto.billingCycle } : {}),
+            status: canActivateSub ? 'ACTIVE' : 'PENDING_PAYMENT',
+            ...(activateTrial
+              ? {
+                  trialDays,
+                  trialEndsAt: new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000),
+                  startsAt: now,
+                  endsAt: new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000),
+                }
+              : canActivateSub
+                ? {
+                    startsAt: now,
+                    endsAt: addBillingCycleMonths(now, dto.billingCycle ?? latestSub.billingCycle),
+                  }
+                : {}),
+          },
+        });
+      } else if (plan) {
+        const canActivateSub = activateTrial || !plan.requiresPayment;
+        await tx.saasSubscription.create({
+          data: {
+            companyId,
+            planId: plan.id,
+            billingCycle: dto.billingCycle ?? 'MONTHLY',
+            status: canActivateSub ? 'ACTIVE' : 'PENDING_PAYMENT',
+            trialDays,
+            trialEndsAt: activateTrial
+              ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000)
+              : null,
+            storageLimitMb: plan.storageLimitMb,
+            approvalRequired: plan.requiresApproval,
+            paymentRequired: plan.requiresPayment,
+            approvedAt: now,
+            approvedByUserId: actorUserId,
+            startsAt: canActivateSub ? now : null,
+            endsAt: activateTrial
+              ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000)
+              : canActivateSub
+                ? addBillingCycleMonths(now, dto.billingCycle ?? 'MONTHLY')
+                : null,
+          },
+        });
+      }
+
+      await tx.saasNotification.create({
+        data: {
+          companyId,
+          audience: 'COMPANY_ADMIN',
+          type: 'REGISTRATION_APPROVED',
+          title: 'Company Registration Approved',
+          message: activateTrial
+            ? `Your workspace ${company.name} is approved for a ${trialDays}-day trial.`
+            : `Your workspace ${company.name} has been approved by the SaaS administrator.`,
+        },
+      });
+
+      await this.audit.log(
+        {
+          companyId,
+          actorUserId,
+          entityType: 'Company',
+          entityId: companyId,
+          action: 'COMPANY_APPROVED',
+          beforeData: { status: company.status },
+          afterData: { status: comp.status, activateTrial },
+        },
+        tx,
+      );
+
+      return comp;
+    });
+
+    return updatedCompany;
+  }
+
+  async rejectCompany(actorUserId: string, companyId: string, reason: string) {
+    const cleanReason = reason?.trim();
+    if (!cleanReason) {
+      throw new BadRequestException('Rejection reason is required.');
+    }
+    const existing = await this.prisma.company.findUnique({ where: { id: companyId } });
+    if (!existing) throw new NotFoundException('Company not found');
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const comp = await tx.company.update({
+        where: { id: companyId },
+        data: {
+          status: 'REJECTED',
+          rejectionReason: cleanReason,
+        },
+      });
+      await tx.saasSubscription.updateMany({
+        where: { companyId, status: { in: ['PENDING_APPROVAL', 'PENDING_PAYMENT'] } },
+        data: { status: 'CANCELLED', notes: `Rejected: ${cleanReason}` },
+      });
+      await tx.saasNotification.create({
+        data: {
+          companyId,
+          audience: 'COMPANY_ADMIN',
+          type: 'REGISTRATION_REJECTED',
+          title: 'Registration Not Approved',
+          message: `Registration for ${existing.name} was rejected: ${cleanReason}`,
+        },
+      });
+      await this.audit.log(
+        {
+          companyId,
+          actorUserId,
+          entityType: 'Company',
+          entityId: companyId,
+          action: 'COMPANY_REJECTED',
+          beforeData: { status: existing.status },
+          afterData: { status: 'REJECTED', reason: cleanReason },
+        },
+        tx,
+      );
+      return comp;
+    });
+
+    return updated;
+  }
+
+  async suspendCompany(actorUserId: string, companyId: string, reason: string) {
+    const cleanReason = reason?.trim();
+    if (!cleanReason) {
+      throw new BadRequestException('Suspension reason is required.');
+    }
+    const existing = await this.prisma.company.findUnique({ where: { id: companyId } });
+    if (!existing) throw new NotFoundException('Company not found');
+
+    const now = new Date();
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const comp = await tx.company.update({
+        where: { id: companyId },
+        data: {
+          status: 'SUSPENDED',
+          suspensionReason: cleanReason,
+          suspendedAt: now,
+          suspendedByUserId: actorUserId,
+        },
+      });
+      await tx.user.updateMany({
+        where: { companyId, isSuperAdmin: false },
+        data: { tokenVersion: { increment: 1 } },
+      });
+      await tx.saasSubscription.updateMany({
+        where: { companyId, status: 'ACTIVE' },
+        data: { status: 'SUSPENDED', notes: `Suspended: ${cleanReason}` },
+      });
+      await tx.saasNotification.create({
+        data: {
+          companyId,
+          audience: 'COMPANY_ADMIN',
+          type: 'ACCOUNT_SUSPENDED',
+          title: 'Company Account Suspended',
+          message: `${existing.name} has been suspended: ${cleanReason}`,
+        },
+      });
+      await this.audit.log(
+        {
+          companyId,
+          actorUserId,
+          entityType: 'Company',
+          entityId: companyId,
+          action: 'COMPANY_SUSPENDED',
+          beforeData: { status: existing.status },
+          afterData: { status: 'SUSPENDED', reason: cleanReason },
+        },
+        tx,
+      );
+      return comp;
+    });
+
+    return updated;
+  }
+
+  async reactivateCompany(actorUserId: string, companyId: string) {
+    const existing = await this.prisma.company.findUnique({ where: { id: companyId } });
+    if (!existing) throw new NotFoundException('Company not found');
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const comp = await tx.company.update({
+        where: { id: companyId },
+        data: {
+          status: 'ACTIVE',
+          suspensionReason: null,
+          suspendedAt: null,
+          suspendedByUserId: null,
+        },
+      });
+      await tx.saasNotification.create({
+        data: {
+          companyId,
+          audience: 'COMPANY_ADMIN',
+          type: 'ACCOUNT_REACTIVATED',
+          title: 'Company Account Reactivated',
+          message: `${existing.name} workspace access has been restored.`,
+        },
+      });
+      await this.audit.log(
+        {
+          companyId,
+          actorUserId,
+          entityType: 'Company',
+          entityId: companyId,
+          action: 'COMPANY_REACTIVATED',
+          beforeData: { status: existing.status },
+          afterData: { status: 'ACTIVE' },
+        },
+        tx,
+      );
+      return comp;
+    });
+
+    return updated;
+  }
+
+  async duplicatePlan(actorUserId: string, planId: string) {
+    const existing = await this.prisma.saasPlan.findUnique({ where: { id: planId } });
+    if (!existing) throw new NotFoundException('Plan not found');
+
+    const copyCode = `${existing.code}_COPY_${Date.now().toString().slice(-4)}`;
+    const copy = await this.prisma.saasPlan.create({
+      data: {
+        code: copyCode,
+        name: `${existing.name} (Copy)`,
+        description: existing.description,
+        monthlyPrice: existing.monthlyPrice,
+        quarterlyPrice: existing.quarterlyPrice,
+        halfYearlyPrice: existing.halfYearlyPrice,
+        annualPrice: existing.annualPrice,
+        trialDays: existing.trialDays,
+        storageLimitMb: existing.storageLimitMb,
+        maxFileSizeMb: existing.maxFileSizeMb,
+        maxUsers: existing.maxUsers,
+        maxProjects: existing.maxProjects,
+        features: existing.features as Prisma.InputJsonValue,
+        apiAccess: existing.apiAccess,
+        supportLevel: existing.supportLevel,
+        gracePeriodDays: existing.gracePeriodDays,
+        requiresApproval: existing.requiresApproval,
+        requiresPayment: existing.requiresPayment,
+        isActive: false,
+      },
+    });
+    await this.audit.log({
+      actorUserId,
+      entityType: 'SaasPlan',
+      entityId: copy.id,
+      action: 'PLAN_DUPLICATED',
+      afterData: { sourcePlanId: planId, code: copy.code },
+    });
+    return copy;
+  }
+
+  async archivePlan(actorUserId: string, planId: string) {
+    const existing = await this.prisma.saasPlan.findUnique({ where: { id: planId } });
+    if (!existing) throw new NotFoundException('Plan not found');
+    const updated = await this.prisma.saasPlan.update({
+      where: { id: planId },
+      data: { isActive: !existing.isActive },
+    });
+    await this.audit.log({
+      actorUserId,
+      entityType: 'SaasPlan',
+      entityId: planId,
+      action: updated.isActive ? 'PLAN_RESTORED' : 'PLAN_ARCHIVED',
+    });
+    return updated;
+  }
+
+  async verifyPayment(actorUserId: string, paymentId: string, notes?: string) {
+    return this.updatePaymentStatus(actorUserId, paymentId, 'VERIFIED', notes);
+  }
+
+  async rejectPayment(actorUserId: string, paymentId: string, reason: string) {
+    const cleanReason = reason?.trim();
+    if (!cleanReason) {
+      throw new BadRequestException('Rejection reason is required.');
+    }
+    const existing = await this.prisma.saasPaymentRecord.findUnique({
+      where: { id: paymentId },
+    });
+    if (!existing) throw new NotFoundException('Payment record not found');
+
+    const updated = await this.prisma.saasPaymentRecord.update({
+      where: { id: paymentId },
+      data: {
+        status: 'REJECTED',
+        rejectionReason: cleanReason,
+        notes: cleanReason,
+      },
+    });
+
+    await this.prisma.saasNotification.create({
+      data: {
+        companyId: existing.companyId,
+        audience: 'COMPANY_ADMIN',
+        type: 'PAYMENT_REJECTED',
+        title: 'Payment Proof Rejected',
+        message: `Your payment reference ${existing.referenceNo || existing.id} was rejected: ${cleanReason}`,
+      },
+    });
+
+    await this.audit.log({
+      companyId: existing.companyId,
+      actorUserId,
+      entityType: 'SaasPaymentRecord',
+      entityId: paymentId,
+      action: 'PAYMENT_REJECTED',
+      beforeData: { status: existing.status },
+      afterData: { status: 'REJECTED', reason: cleanReason },
+    });
+
+    return updated;
+  }
+
+  async expireDueSubscriptions(actorUserId: string) {
+    const now = new Date();
+    const activeSubs = await this.prisma.saasSubscription.findMany({
+      where: {
+        status: 'ACTIVE',
+        endsAt: { not: null },
+      },
+      include: { company: true, plan: true },
+    });
+
+    let expiredCount = 0;
+    let expiringNotices = 0;
+
+    for (const sub of activeSubs) {
+      if (!sub.endsAt) continue;
+      const msLeft = sub.endsAt.getTime() - now.getTime();
+      const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+
+      if (msLeft <= 0) {
+        await this.prisma.saasSubscription.update({
+          where: { id: sub.id },
+          data: { status: 'EXPIRED' },
+        });
+        await this.prisma.saasNotification.create({
+          data: {
+            companyId: sub.companyId,
+            audience: 'COMPANY_ADMIN',
+            type: 'SUBSCRIPTION_EXPIRED',
+            title: 'Subscription Expired',
+            message: `Your ${sub.plan.name} subscription expired on ${sub.endsAt.toLocaleDateString()}. Please renew to continue full access.`,
+          },
+        });
+        await this.audit.log({
+          companyId: sub.companyId,
+          actorUserId,
+          entityType: 'SaasSubscription',
+          entityId: sub.id,
+          action: 'SUBSCRIPTION_EXPIRED',
+        });
+        expiredCount++;
+      } else if (daysLeft === 7 || daysLeft === 3 || daysLeft === 1) {
+        await this.prisma.saasNotification.create({
+          data: {
+            companyId: sub.companyId,
+            audience: 'COMPANY_ADMIN',
+            type: 'SUBSCRIPTION_EXPIRING',
+            title: `Subscription Expiring in ${daysLeft} Day(s)`,
+            message: `Your ${sub.plan.name} subscription expires on ${sub.endsAt.toLocaleDateString()}.`,
+          },
+        });
+        expiringNotices++;
+      }
+    }
+
+    return { checked: activeSubs.length, expiredCount, expiringNotices };
+  }
+
+  async listNotifications(audience = 'SAAS_ADMIN', companyId?: string) {
+    return this.prisma.saasNotification.findMany({
+      where: {
+        audience,
+        ...(companyId ? { companyId } : {}),
+      },
+      include: { company: { select: { id: true, code: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  async markNotificationRead(id: string) {
+    return this.prisma.saasNotification.update({
+      where: { id },
+      data: { isRead: true },
+    });
+  }
+
   async listAuditLogs(companyId?: string, limit = 100) {
     const take = Math.min(Math.max(Number(limit) || 100, 1), 300);
     return this.prisma.auditLog.findMany({

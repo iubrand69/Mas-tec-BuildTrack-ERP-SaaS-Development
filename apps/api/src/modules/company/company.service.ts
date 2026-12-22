@@ -410,4 +410,233 @@ export class CompanyService implements OnModuleInit {
   async listAuditLogs(companyId: string) {
     return this.audit.listForCompany(companyId, 150);
   }
+
+  async getSubscriptionOverview(companyId: string) {
+    const [company, subscriptions, plans, payments, notifications] = await Promise.all([
+      this.prisma.company.findUnique({
+        where: { id: companyId },
+        include: {
+          plan: true,
+          _count: { select: { users: true, projects: true, sites: true } },
+        },
+      }),
+      this.prisma.saasSubscription.findMany({
+        where: { companyId },
+        include: { plan: true },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+      this.prisma.saasPlan.findMany({
+        where: { isActive: true },
+        orderBy: { monthlyPrice: 'asc' },
+      }),
+      this.prisma.saasPaymentRecord.findMany({
+        where: { companyId },
+        include: {
+          subscription: {
+            select: { id: true, billingCycle: true, plan: { select: { name: true } } },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+      this.prisma.saasNotification.findMany({
+        where: { companyId, audience: 'COMPANY_ADMIN' },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+      }),
+    ]);
+    if (!company) throw new NotFoundException('Company not found');
+
+    const currentSubscription = subscriptions[0] ?? null;
+    const now = new Date();
+    const remainingDays =
+      currentSubscription?.endsAt
+        ? Math.max(
+            0,
+            Math.ceil(
+              (currentSubscription.endsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+            ),
+          )
+        : null;
+
+    return {
+      company,
+      currentSubscription,
+      remainingDays,
+      subscriptions,
+      availablePlans: plans,
+      payments,
+      notifications,
+    };
+  }
+
+  async requestSubscriptionRenewalOrChange(
+    companyId: string,
+    actorUserId: string,
+    dto: { planId: string; billingCycle: 'MONTHLY' | 'QUARTERLY' | 'HALF_YEARLY' | 'ANNUAL'; notes?: string },
+  ) {
+    const [company, plan] = await Promise.all([
+      this.prisma.company.findUnique({ where: { id: companyId } }),
+      this.prisma.saasPlan.findUnique({ where: { id: dto.planId } }),
+    ]);
+    if (!company) throw new NotFoundException('Company not found');
+    if (!plan || !plan.isActive) throw new NotFoundException('Selected plan is unavailable');
+
+    // Never grant ACTIVE automatically on tenant request
+    const initialStatus = plan.requiresApproval
+      ? 'PENDING_APPROVAL'
+      : plan.requiresPayment
+        ? 'PENDING_PAYMENT'
+        : 'PENDING_APPROVAL';
+
+    const sub = await this.prisma.saasSubscription.create({
+      data: {
+        companyId,
+        planId: plan.id,
+        billingCycle: dto.billingCycle,
+        status: initialStatus,
+        trialDays: 0,
+        storageLimitMb: plan.storageLimitMb,
+        approvalRequired: true,
+        paymentRequired: plan.requiresPayment,
+        notes: dto.notes?.trim() || 'Tenant subscription renewal / change request',
+      },
+      include: { plan: true },
+    });
+
+    await this.prisma.saasNotification.create({
+      data: {
+        companyId,
+        audience: 'SAAS_ADMIN',
+        type: 'SUBSCRIPTION_REQUESTED',
+        title: `Subscription Request: ${company.name} (${company.code})`,
+        message: `Requested ${plan.name} (${dto.billingCycle}). Awaiting admin approval and payment verification.`,
+      },
+    });
+
+    await this.audit.log({
+      companyId,
+      actorUserId,
+      entityType: 'SaasSubscription',
+      entityId: sub.id,
+      action: 'TENANT_SUBSCRIPTION_REQUESTED',
+      afterData: { planId: plan.id, billingCycle: dto.billingCycle, status: sub.status },
+    });
+
+    return sub;
+  }
+
+  async submitPaymentProof(
+    companyId: string,
+    actorUserId: string,
+    dto: {
+      subscriptionId: string;
+      amount: number;
+      paymentMethod: string;
+      referenceNo: string;
+      proofFileName?: string;
+      notes?: string;
+    },
+  ) {
+    const sub = await this.prisma.saasSubscription.findFirst({
+      where: { id: dto.subscriptionId, companyId },
+      include: { company: true, plan: true },
+    });
+    if (!sub) throw new NotFoundException('Subscription not found for your company');
+
+    const cleanRef = dto.referenceNo?.trim();
+    if (!cleanRef) throw new BadRequestException('Transaction / reference ID is required.');
+
+    const duplicate = await this.prisma.saasPaymentRecord.findFirst({
+      where: { referenceNo: cleanRef, status: { in: ['PENDING', 'VERIFIED'] } },
+    });
+    if (duplicate) {
+      throw new ConflictException('This transaction reference has already been submitted.');
+    }
+
+    const payment = await this.prisma.saasPaymentRecord.create({
+      data: {
+        subscriptionId: sub.id,
+        companyId,
+        amount: dto.amount,
+        billingCycle: sub.billingCycle,
+        paymentMethod: dto.paymentMethod?.trim() || 'BANK_TRANSFER',
+        referenceNo: cleanRef,
+        proofFileName: dto.proofFileName?.trim() || null,
+        status: 'PENDING',
+        submittedByUserId: actorUserId,
+        notes: dto.notes?.trim() || null,
+      },
+    });
+
+    await this.prisma.saasNotification.create({
+      data: {
+        companyId,
+        audience: 'SAAS_ADMIN',
+        type: 'PAYMENT_SUBMITTED',
+        title: `Payment Proof Submitted: ${sub.company.name}`,
+        message: `Ref ${cleanRef} for ₹${dto.amount} (${sub.plan.name}) submitted for verification.`,
+      },
+    });
+
+    await this.audit.log({
+      companyId,
+      actorUserId,
+      entityType: 'SaasPaymentRecord',
+      entityId: payment.id,
+      action: 'TENANT_PAYMENT_SUBMITTED',
+      afterData: { amount: dto.amount, referenceNo: cleanRef, status: 'PENDING' },
+    });
+
+    return payment;
+  }
+
+  async listCompanySupport(companyId: string) {
+    return this.prisma.saasSupportRequest.findMany({
+      where: { companyId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createCompanySupport(
+    companyId: string,
+    actorUserId: string,
+    dto: { category?: string; subject: string; description: string; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' },
+  ) {
+    const ticket = await this.prisma.saasSupportRequest.create({
+      data: {
+        companyId,
+        createdByUserId: actorUserId,
+        category: dto.category?.trim() || 'BILLING',
+        subject: dto.subject.trim(),
+        description: dto.description.trim(),
+        priority: dto.priority ?? 'MEDIUM',
+        status: 'OPEN',
+      },
+    });
+
+    await this.prisma.saasNotification.create({
+      data: {
+        companyId,
+        audience: 'SAAS_ADMIN',
+        type: 'SUPPORT_REQUESTED',
+        title: `New Support Ticket: ${ticket.subject}`,
+        message: `Priority: ${ticket.priority} • Category: ${ticket.category}`,
+      },
+    });
+
+    return ticket;
+  }
+
+  async markCompanyNotificationRead(companyId: string, id: string) {
+    const existing = await this.prisma.saasNotification.findFirst({
+      where: { id, companyId },
+    });
+    if (!existing) throw new NotFoundException('Notification not found');
+    return this.prisma.saasNotification.update({
+      where: { id },
+      data: { isRead: true },
+    });
+  }
 }
