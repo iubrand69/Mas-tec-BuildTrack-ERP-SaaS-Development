@@ -136,13 +136,14 @@ export default function DemoLandingPage() {
 
   return (
     <div
+      id="top"
       data-theme-lock="light"
-      className="min-h-screen bg-white pb-16 text-slate-900 md:pb-0"
+      className="min-h-screen scroll-smooth bg-white pb-16 text-slate-900 md:pb-0"
     >
-      {/* Sticky Single-Purpose Campaign Header */}
+      {/* Sticky Campaign & Product Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/demo" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/mastec-logo.png"
@@ -155,28 +156,47 @@ export default function DemoLandingPage() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          <nav className="hidden items-center gap-5 text-xs font-semibold text-slate-700 lg:flex">
+            <a href="#top" className="hover:text-amber-600">
+              Home
+            </a>
+            <a href="#features" className="hover:text-amber-600">
+              Features
+            </a>
+            <a href="#modules" className="hover:text-amber-600">
+              Modules
+            </a>
+            <a href="#demo-form" className="hover:text-amber-600">
+              Request Demo
+            </a>
+            <a href="#contact" className="hover:text-amber-600">
+              Contact
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
             <a
               href="tel:+919311004411"
-              className="hidden items-center gap-2 text-sm font-semibold text-slate-800 hover:text-amber-600 sm:inline-flex"
+              className="hidden items-center gap-1.5 text-xs font-semibold text-slate-800 hover:text-amber-600 xl:inline-flex"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-white">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-white">
                 <Phone className="h-3.5 w-3.5" />
               </span>
               +91 93110 04411
             </a>
-            <Link
-              href="/"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:text-sm"
-            >
-              Sign In
-            </Link>
             <a
               href="#demo-form"
-              className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm hover:bg-amber-400 sm:text-sm"
+              className="hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
             >
               Request Demo
             </a>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-400 sm:text-sm"
+            >
+              BuildTrack ERP
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
       </header>
@@ -206,10 +226,10 @@ export default function DemoLandingPage() {
                 <ArrowRight className="h-4 w-4" />
               </a>
               <Link
-                href="/"
+                href="/login"
                 className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-50"
               >
-                Register Company Workspace
+                BuildTrack ERP Login
               </Link>
             </div>
 
@@ -326,7 +346,7 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Our Modules */}
-      <section className="border-t border-slate-200 bg-slate-100/70 py-14">
+      <section id="modules" className="border-t border-slate-200 bg-slate-100/70 py-14">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-7">
             {ERP_MODULES.map((mod) => {
@@ -361,7 +381,7 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Features 2x2 Grid */}
-      <section className="bg-white py-14">
+      <section id="features" className="bg-white py-14">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-4 lg:col-span-5">
             <div className="inline-block border-b-2 border-amber-500 pb-1 text-xs font-bold uppercase tracking-widest text-amber-700">
@@ -447,7 +467,7 @@ export default function DemoLandingPage() {
       </section>
 
       {/* Dark Footer */}
-      <footer className="bg-slate-950 text-slate-300">
+      <footer id="contact" className="bg-slate-950 text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
           <div className="space-y-2 text-sm">
             <div className="font-bold text-white">Contact Sales &amp; Support</div>
