@@ -123,17 +123,17 @@ body {
   transition: background-color 150ms ease, color 150ms ease;
 }
 
-/* Native form controls in dark mode (scoped outside physical A4 print sheets) */
-html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(.print-sheet *),
-html.dark select:not(.print-sheet *),
-html.dark textarea:not(.print-sheet *) {
+/* Native form controls in dark mode (scoped outside physical A4 print sheets and light-locked pages) */
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not(.print-sheet *):not([data-theme-lock='light'] *),
+html.dark select:not(.print-sheet *):not([data-theme-lock='light'] *),
+html.dark textarea:not(.print-sheet *):not([data-theme-lock='light'] *) {
   background-color: var(--input-bg);
   color: var(--input-text);
   border-color: var(--input-border);
 }
 
-html.dark input:not(.print-sheet *)::placeholder,
-html.dark textarea:not(.print-sheet *)::placeholder {
+html.dark input:not(.print-sheet *):not([data-theme-lock='light'] *)::placeholder,
+html.dark textarea:not(.print-sheet *):not([data-theme-lock='light'] *)::placeholder {
   color: var(--input-placeholder);
 }
 
