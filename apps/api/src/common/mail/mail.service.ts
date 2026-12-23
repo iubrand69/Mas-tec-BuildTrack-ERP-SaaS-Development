@@ -217,4 +217,66 @@ export class MailService {
       return { sent: false, reason: 'SMTP_SEND_FAILED' };
     }
   }
+
+  async sendDemoRequestConfirmationEmail(params: {
+    to: string;
+    name: string;
+    companyName: string;
+    demoFor: string;
+  }): Promise<{ sent: boolean; reason?: string }> {
+    if (!this.isSmtpConfigured()) {
+      this.logger.warn(
+        'SMTP is not configured (SMTP_HOST/SMTP_USER/SMTP_PASS missing). Demo confirmation email was not sent.',
+      );
+      return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+    }
+
+    const escapeHtml = (val: string) =>
+      val.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const cfg = this.getSmtpConfig();
+    const transporter = this.createTransporter();
+    const safeName = escapeHtml(params.name);
+    const safeCompany = escapeHtml(params.companyName);
+    const safeDemoFor = escapeHtml(params.demoFor);
+
+    const subject = 'MasTec BuildTrack ERP — Demo Request Received';
+    const text = [
+      `Hello ${params.name},`,
+      '',
+      `Thank you for contacting MasTec! We have received your personalized demo request for ${params.companyName} (${params.demoFor}).`,
+      'Our team will reach out to you shortly to schedule a live walkthrough.',
+      '',
+      'For urgent assistance, call +91 93110 04411.',
+      '',
+      'Regards,',
+      'MasTec BuildTrack ERP Team',
+      this.getAppBaseUrl(),
+    ].join('\n');
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; color: #0f172a;">
+        <h2 style="margin-bottom: 8px;">Demo Request Received</h2>
+        <p>Hello ${safeName},</p>
+        <p>Thank you for contacting <strong>MasTec BuildTrack ERP</strong>. We have received your personalized demo request for <strong>${safeCompany}</strong> (${safeDemoFor}).</p>
+        <p>Our product specialist will contact you shortly to schedule your live walkthrough.</p>
+        <p style="font-size: 13px; color: #475569; margin-top: 20px;">Need immediate help? Call us at <strong>+91 93110 04411</strong>.</p>
+        <p style="font-size: 12px; color: #64748b; margin-top: 24px;">MasTec Business Management Ecosystem · <a href="${this.getAppBaseUrl()}">${this.getAppBaseUrl()}</a></p>
+      </div>
+    `;
+
+    try {
+      await transporter.sendMail({
+        from: cfg.from,
+        to: params.to,
+        subject,
+        text,
+        html,
+      });
+      return { sent: true };
+    } catch (err: any) {
+      this.logger.error(`Failed to send demo confirmation email: ${err?.message || String(err)}`);
+      return { sent: false, reason: 'SMTP_SEND_FAILED' };
+    }
+  }
 }

@@ -571,6 +571,15 @@ export class AuthService {
         message: `${dto.name.trim()} | Mobile: ${dto.mobile.trim()} | Email: ${dto.email?.trim() || '—'} | City: ${dto.city.trim()} | Notes: ${dto.message.trim()}`,
       },
     });
+    const cleanEmail = dto.email?.trim();
+    if (cleanEmail) {
+      await this.mail.sendDemoRequestConfirmationEmail({
+        to: cleanEmail,
+        name: dto.name.trim(),
+        companyName: dto.companyName.trim(),
+        demoFor: dto.demoFor.trim(),
+      });
+    }
     return {
       ok: true,
       message: 'Thank you! Your free demo request has been received. Our team will contact you shortly.',
